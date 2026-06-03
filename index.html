@@ -225,6 +225,104 @@
   .callout b { color: var(--text); }
   .muted-note { font-size: 11.5px; color: var(--muted); margin-top: 8px; font-style: italic; }
 
+  /* Top nav */
+  .topnav { display: flex; gap: 4px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; padding: 3px; }
+  .navbtn { background: transparent; color: var(--muted); border: none; padding: 7px 16px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .navbtn:hover { color: var(--text); }
+  .navbtn.active { background: var(--accent); color: #1a1a1a; }
+
+  /* Views */
+  .view { display: none; height: calc(100vh - 67px); flex-direction: column; }
+  .view.show { display: flex; }
+  body.view-playtest #buildView, body.view-life #buildView { display: none; }
+  .view-toolbar { display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .vt-title { font-size: 16px; font-weight: 700; }
+  .muted-inline { color: var(--muted); font-weight: 400; font-size: 13px; }
+  .vt-stats { display: flex; gap: 14px; font-size: 12px; color: var(--muted); }
+  .vt-stats b { color: var(--text); }
+
+  /* Deck switcher bar */
+  .deckbar { display: flex; gap: 6px; align-items: center; padding: 10px 14px 0; }
+  .deckbar #deckSelect { flex: 1; }
+  .fsel { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); border-radius: 7px; padding: 7px 9px; font-size: 13px; outline: none; }
+  .fsel:focus { border-color: var(--accent-2); }
+
+  /* Filter panel */
+  .filterpanel { margin-top: 10px; padding: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; display: flex; flex-direction: column; gap: 10px; }
+  .frow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .flabel { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+  .colorpick { display: flex; gap: 4px; }
+  .cbox { position: relative; cursor: pointer; }
+  .cbox input { position: absolute; opacity: 0; }
+  .cbox span { display: inline-flex; width: 27px; height: 27px; border-radius: 50%; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #1a1a1a; border: 2px solid transparent; opacity: .45; transition: opacity .1s; }
+  .cbox.W span { background: var(--w); } .cbox.U span { background: var(--u); }
+  .cbox.B span { background: var(--b); } .cbox.R span { background: var(--r); }
+  .cbox.G span { background: var(--g); } .cbox.C span { background: #cfd3da; }
+  .cbox input:checked + span { opacity: 1; border-color: var(--accent); }
+  .fnum { width: 64px; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 7px; padding: 7px 9px; font-size: 13px; }
+  .ftog { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+
+  /* Card detail */
+  .modal.carddetail { width: min(760px, 95vw); max-height: 90vh; }
+  .cd-body { overflow-y: auto; padding: 0; display: grid; grid-template-columns: 260px 1fr; gap: 0; }
+  @media (max-width: 640px) { .cd-body { grid-template-columns: 1fr; } }
+  .cd-img { background: #0b0d11; padding: 18px; display: flex; align-items: flex-start; justify-content: center; }
+  .cd-img img { width: 100%; max-width: 240px; border-radius: 10px; }
+  .cd-info { padding: 18px; }
+  .cd-info h2 { margin: 0 0 4px; font-size: 19px; }
+  .cd-info .cd-type { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+  .cd-info .cd-oracle { font-size: 13.5px; line-height: 1.6; white-space: pre-wrap; border-top: 1px solid var(--border); padding-top: 10px; }
+  .cd-prices { display: flex; gap: 10px; margin: 12px 0; flex-wrap: wrap; }
+  .cd-price { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+  .cd-price b { color: var(--accent); display: block; font-size: 15px; }
+  .cd-legal { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .legal-tag { font-size: 11px; padding: 3px 8px; border-radius: 5px; }
+  .legal-tag.legal { background: rgba(158,201,166,.18); color: var(--g); }
+  .legal-tag.not { background: rgba(224,82,96,.16); color: var(--danger); }
+  .cd-section-title { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin: 14px 0 6px; }
+  .cd-rulings { font-size: 12.5px; line-height: 1.5; color: var(--text); }
+  .cd-rulings .r { padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .cd-rulings .r .d { color: var(--muted); font-size: 11px; }
+  .cd-prints { display: flex; flex-wrap: wrap; gap: 6px; }
+  .print-tag { font-size: 11px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 5px; padding: 3px 7px; color: var(--muted); }
+
+  /* info button on cards */
+  .card .info { position: absolute; top: 8px; right: 44px; background: rgba(12,15,22,.85); color: #fff; border: 1px solid var(--border); width: 30px; height: 30px; border-radius: 50%; font-size: 14px; line-height: 1; padding: 0; }
+
+  /* Playtest */
+  .pt-zones { flex: 1; overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 14px; }
+  .pt-zone { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .pt-zone.collapsed-zone .hand { max-height: 110px; }
+  .zone-label { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin-bottom: 8px; }
+  .zone-hint { text-transform: none; letter-spacing: 0; font-size: 11px; opacity: .7; }
+  .hand { display: flex; gap: 8px; flex-wrap: wrap; min-height: 90px; }
+  .hand.bf, .hand.gy { min-height: 60px; }
+  .hand .pcard { width: 96px; border-radius: 7px; overflow: hidden; cursor: pointer; border: 1px solid var(--border); transition: transform .08s; background:#0b0d11; }
+  .hand .pcard:hover { transform: translateY(-3px); border-color: var(--accent-2); }
+  .hand .pcard img { width: 100%; display: block; }
+  .pt-empty { padding: 50px 20px; text-align: center; color: var(--muted); }
+
+  /* Life tracker */
+  .players { flex: 1; overflow-y: auto; display: grid; gap: 10px; padding: 14px 18px; grid-template-columns: repeat(2, 1fr); }
+  .players.p2, .players.p3 { grid-template-columns: 1fr; }
+  @media (min-width: 700px){ .players.p3 { grid-template-columns: repeat(3,1fr);} }
+  @media (max-width: 600px){ .players { grid-template-columns: 1fr; } }
+  .player { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .player.dead { opacity: .5; }
+  .player .pname { background: transparent; border: none; color: var(--text); font-size: 14px; font-weight: 600; outline: none; width: 100%; }
+  .player .life { display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .player .life .lv { font-size: 44px; font-weight: 800; min-width: 90px; text-align: center; }
+  .player .life button { width: 42px; height: 42px; border-radius: 50%; font-size: 22px; background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+  .player .life button:hover { border-color: var(--accent-2); }
+  .player .extra { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--muted); }
+  .player .extra .pill { background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px; padding: 4px 8px; cursor: pointer; display:flex; gap:5px; align-items:center; }
+  .player .extra .pill:hover { border-color: var(--accent-2); }
+  .player .extra .pill.on { border-color: var(--accent); color: var(--accent); }
+  .cmd-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+  .cmd-grid .cdmg { background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; padding: 3px 6px; font-size: 11px; cursor: pointer; }
+  .cmd-grid .cdmg:hover { border-color: var(--danger); }
+  .cmd-grid .cdmg b { color: var(--text); }
+
   .toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
     background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
@@ -241,23 +339,70 @@
 <body>
 <header>
   <h1>⚔︎ <span class="accent">Commander</span> Deckbuilder</h1>
+  <nav class="topnav" id="topnav">
+    <button class="navbtn active" data-view="build">Build</button>
+    <button class="navbtn" data-view="playtest">Playtest</button>
+    <button class="navbtn" data-view="life">Life</button>
+  </nav>
   <button class="ghost tiny" id="installBtn" style="display:none">⤓ Install</button>
   <div class="commander-bar" id="commanderBar">
     <span>No commander set</span>
   </div>
 </header>
 
-<main>
+<main id="buildView">
   <!-- SEARCH -->
   <section class="col search">
     <div class="toolbar">
       <div class="searchrow">
         <input id="q" type="text" placeholder="Search cards…  e.g. Atraxa, or  t:dragon c:r" autocomplete="off" />
+        <button class="ghost" id="filterBtn" title="Visual filters">⚙</button>
         <button id="searchBtn">Search</button>
       </div>
+      <div class="filterpanel" id="filterPanel" style="display:none">
+        <div class="frow">
+          <span class="flabel">Colors</span>
+          <div class="colorpick" id="colorPick">
+            <label class="cbox W"><input type="checkbox" value="W"><span>W</span></label>
+            <label class="cbox U"><input type="checkbox" value="U"><span>U</span></label>
+            <label class="cbox B"><input type="checkbox" value="B"><span>B</span></label>
+            <label class="cbox R"><input type="checkbox" value="R"><span>R</span></label>
+            <label class="cbox G"><input type="checkbox" value="G"><span>G</span></label>
+            <label class="cbox C"><input type="checkbox" value="C"><span>C</span></label>
+          </div>
+          <select id="colorMode" class="fsel">
+            <option value="<=">within identity</option>
+            <option value=":">includes</option>
+            <option value="=">exactly</option>
+          </select>
+        </div>
+        <div class="frow">
+          <span class="flabel">Type</span>
+          <select id="typeSel" class="fsel">
+            <option value="">Any</option>
+            <option>Creature</option><option>Instant</option><option>Sorcery</option>
+            <option>Artifact</option><option>Enchantment</option><option>Planeswalker</option>
+            <option>Land</option><option>Battle</option>
+          </select>
+          <span class="flabel">Rarity</span>
+          <select id="raritySel" class="fsel">
+            <option value="">Any</option>
+            <option value="common">Common</option><option value="uncommon">Uncommon</option>
+            <option value="rare">Rare</option><option value="mythic">Mythic</option>
+          </select>
+        </div>
+        <div class="frow">
+          <span class="flabel">Mana value</span>
+          <input id="cmcMin" class="fnum" type="number" min="0" placeholder="min" />
+          <span style="color:var(--muted)">–</span>
+          <input id="cmcMax" class="fnum" type="number" min="0" placeholder="max" />
+          <label class="ftog"><input type="checkbox" id="idLock"> only my commander's colors</label>
+          <button class="ghost tiny" id="filterClear">Reset</button>
+        </div>
+      </div>
       <div class="hint">
-        Powered by Scryfall. Use syntax like <code>t:instant</code>, <code>c:wug</code>, <code>cmc&lt;=3</code>, <code>o:draw</code>.
-        Click a card to add it. Click <b>＋</b> only to add without setting commander.
+        Powered by Scryfall. Use syntax like <code>t:instant</code>, <code>c:wug</code>, <code>cmc&lt;=3</code>, <code>o:draw</code> — or the <b>⚙</b> filters.
+        Click a card to add it · <b>ℹ</b> for details · <b>＋</b> to add without setting commander.
       </div>
     </div>
     <div class="scroll">
@@ -268,6 +413,13 @@
 
   <!-- DECK -->
   <section class="col deck">
+    <div class="deckbar">
+      <select id="deckSelect" class="fsel" title="Switch deck"></select>
+      <button class="ghost tiny" id="deckNew" title="New deck">＋</button>
+      <button class="ghost tiny" id="deckRename" title="Rename">✎</button>
+      <button class="ghost tiny" id="deckDup" title="Duplicate">⧉</button>
+      <button class="ghost tiny" id="deckDel" title="Delete deck">🗑</button>
+    </div>
     <div class="deckhead">
       <div class="count"><span id="deckCount">0</span><small>/100</small></div>
       <div class="spacer"></div>
@@ -283,6 +435,63 @@
     </div>
   </section>
 </main>
+
+<!-- PLAYTEST VIEW -->
+<div class="view" id="playtestView">
+  <div class="view-toolbar">
+    <div class="vt-title">🎴 Playtest <span id="ptDeckName" class="muted-inline"></span></div>
+    <div class="vt-stats" id="ptStats"></div>
+    <div class="spacer"></div>
+    <button class="ghost tiny" id="ptNewGame">New game</button>
+    <button class="ghost tiny" id="ptMulligan">Mulligan</button>
+    <button class="tiny" id="ptDraw" style="background:var(--accent-2);color:#0c0f16;font-weight:700">Draw</button>
+    <button class="ghost tiny" id="ptNextTurn">End turn ▸</button>
+  </div>
+  <div class="pt-zones">
+    <div class="pt-zone">
+      <div class="zone-label">Hand (<span id="ptHandCount">0</span>) <span class="zone-hint">click a card to play it · right-click to discard</span></div>
+      <div class="hand" id="ptHand"></div>
+    </div>
+    <div class="pt-zone">
+      <div class="zone-label">Battlefield (<span id="ptBfCount">0</span>) <span class="zone-hint">click to return to hand</span></div>
+      <div class="hand bf" id="ptBattlefield"></div>
+    </div>
+    <div class="pt-zone collapsed-zone">
+      <div class="zone-label">Graveyard (<span id="ptGyCount">0</span>)</div>
+      <div class="hand gy" id="ptGraveyard"></div>
+    </div>
+  </div>
+  <div class="pt-empty" id="ptEmpty">Build a deck first, then press <b>New game</b> to draw an opening hand.</div>
+</div>
+
+<!-- LIFE TRACKER VIEW -->
+<div class="view" id="lifeView">
+  <div class="view-toolbar">
+    <div class="vt-title">❤︎ Life Tracker</div>
+    <div class="spacer"></div>
+    <label class="ftog">Players
+      <select id="lifePlayers" class="fsel"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select>
+    </label>
+    <label class="ftog">Start
+      <select id="lifeStart" class="fsel"><option selected>40</option><option>30</option><option>25</option><option>20</option></select>
+    </label>
+    <button class="ghost tiny" id="lifeDie">🎲 d20</button>
+    <button class="ghost tiny" id="lifeCoin">🪙 Flip</button>
+    <button class="ghost tiny" id="lifeReset">Reset</button>
+  </div>
+  <div class="players" id="players"></div>
+</div>
+
+<!-- CARD DETAIL modal -->
+<div class="modal-bg" id="cardBg">
+  <div class="modal carddetail">
+    <div class="cd-body" id="cardBody"></div>
+    <div class="modal-actions">
+      <button class="ghost" id="cardClose">Close</button>
+      <button id="cardAdd">＋ Add to deck</button>
+    </div>
+  </div>
+</div>
 
 <!-- Export/Import modal -->
 <div class="modal-bg" id="modalBg">
@@ -313,10 +522,15 @@
 const SCRYFALL = "https://api.scryfall.com";
 const PIP = { W: "W", U: "U", B: "B", R: "R", G: "G" };
 
+// state mirrors the ACTIVE deck's working data; `decks`/`activeId` hold the library.
 const state = {
   commander: null,      // card object
   cards: [],            // array of card objects (singleton, excludes commander)
 };
+let decks = [];         // [{ id, name, commander, cards }]
+let activeId = null;
+let uidCounter = 1;
+function uid() { return "d" + (uidCounter++) + "_" + (decks.length + 1); }
 
 const el = (id) => document.getElementById(id);
 const $results = el("results"), $searchState = el("searchState");
@@ -370,18 +584,43 @@ function inDeck(name) {
 }
 
 // ---------- Search ----------
+// Build extra Scryfall query terms from the visual filter panel.
+function filterQuery() {
+  const parts = [];
+  const colors = [...document.querySelectorAll('#colorPick input:checked')].map(c => c.value).join("").toLowerCase();
+  if (colors) {
+    const mode = el("colorMode").value; // <= : =
+    if (mode === "<=") parts.push(`id<=${colors}`);
+    else if (mode === "=") parts.push(`c=${colors}`);
+    else parts.push(`c:${colors}`);
+  }
+  const type = el("typeSel").value;
+  if (type) parts.push(`t:${type.toLowerCase()}`);
+  const rar = el("raritySel").value;
+  if (rar) parts.push(`r:${rar}`);
+  const mn = el("cmcMin").value, mx = el("cmcMax").value;
+  if (mn !== "") parts.push(`cmc>=${mn}`);
+  if (mx !== "") parts.push(`cmc<=${mx}`);
+  if (el("idLock").checked && state.commander) {
+    const ci = colorIdentity(state.commander).join("").toLowerCase() || "c";
+    parts.push(`id<=${ci}`);
+  }
+  return parts.join(" ");
+}
+
 let searchSeq = 0;
 async function doSearch() {
   const raw = el("q").value.trim();
-  if (!raw) return;
+  const extra = filterQuery();
+  const query = [raw, extra].filter(Boolean).join(" ").trim();
+  if (!query) { toast("Type a search or pick some filters"); return; }
   const seq = ++searchSeq;
   $results.innerHTML = "";
   $searchState.style.display = "block";
   $searchState.className = "spinner";
   $searchState.textContent = "Searching…";
 
-  // If commander set, gently bias by color identity but don't force it.
-  const url = `${SCRYFALL}/cards/search?q=${encodeURIComponent(raw)}&unique=cards&order=name`;
+  const url = `${SCRYFALL}/cards/search?q=${encodeURIComponent(query)}&unique=cards&order=name`;
   try {
     const res = await fetch(url);
     if (seq !== searchSeq) return;
@@ -417,6 +656,7 @@ function renderResults(cards) {
     div.innerHTML = `
       <img loading="lazy" src="${img(card,'normal')}" alt="${card.name}" />
       ${illegal ? `<div class="badge-illegal">off-color</div>` : ``}
+      <button class="info" title="Card details">ℹ</button>
       <button class="add" title="Add to deck">＋</button>
       <div class="meta">
         <div class="nm">${card.name}</div>
@@ -424,12 +664,16 @@ function renderResults(cards) {
       </div>`;
     // Click image/body: smart-add (sets commander if none + eligible)
     div.addEventListener("click", (ev) => {
-      if (ev.target.classList.contains("add")) return;
+      if (ev.target.closest(".add") || ev.target.closest(".info")) return;
       smartAdd(card);
     });
     div.querySelector(".add").addEventListener("click", (ev) => {
       ev.stopPropagation();
       addCard(card);
+    });
+    div.querySelector(".info").addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      openCard(card);
     });
     $results.appendChild(div);
   }
@@ -538,11 +782,12 @@ function render() {
       row.className = "deckitem" + (isCmd ? " iscmd" : "");
       row.innerHTML = `
         <div class="cmc">${cmcOf(c)}</div>
-        <div class="dn">${qty > 1 ? `<b>${qty}×</b> ` : ''}${c.name} ${isCmd ? '<span class="as-cmd">★ commander</span>' : ''}</div>
+        <div class="dn" style="cursor:pointer" title="Card details">${qty > 1 ? `<b>${qty}×</b> ` : ''}${c.name} ${isCmd ? '<span class="as-cmd">★ commander</span>' : ''}</div>
         <div class="acts">
           ${!isCmd && canBeCommander(c) ? `<button class="ghost tiny prom">⌁ cmdr</button>` : ``}
           <button class="ghost tiny rem">✕</button>
         </div>`;
+      row.querySelector(".dn").addEventListener("click", () => openCard(c));
       row.querySelector(".rem").addEventListener("click", () => removeCard(c.name));
       const prom = row.querySelector(".prom");
       if (prom) prom.addEventListener("click", () => promoteToCommander(c.name));
@@ -918,26 +1163,284 @@ async function doImport() {
   render();
 }
 
-// ---------- Persistence ----------
+// ---------- Persistence & multi-deck library ----------
+function activeDeck() { return decks.find(d => d.id === activeId); }
+
+function syncStateToActive() {
+  const d = activeDeck();
+  if (d) { d.commander = state.commander; d.cards = state.cards; }
+}
 function save() {
   try {
-    localStorage.setItem("cmdr-deck", JSON.stringify({
-      commander: state.commander, cards: state.cards,
-    }));
+    syncStateToActive();
+    localStorage.setItem("cmdr-decks", JSON.stringify({ decks, activeId, uidCounter }));
   } catch (e) {}
 }
 function load() {
   try {
-    const raw = localStorage.getItem("cmdr-deck");
-    if (!raw) return;
-    const data = JSON.parse(raw);
-    state.commander = data.commander || null;
-    state.cards = data.cards || [];
-  } catch (e) {}
+    const raw = localStorage.getItem("cmdr-decks");
+    if (raw) {
+      const data = JSON.parse(raw);
+      decks = data.decks || [];
+      activeId = data.activeId || (decks[0] && decks[0].id) || null;
+      uidCounter = data.uidCounter || decks.length + 1;
+    } else {
+      // Migrate the old single-deck key if present.
+      const old = localStorage.getItem("cmdr-deck");
+      const od = old ? JSON.parse(old) : null;
+      decks = [{ id: uid(), name: "My Deck", commander: od?.commander || null, cards: od?.cards || [] }];
+      activeId = decks[0].id;
+    }
+    if (!decks.length) { decks = [{ id: uid(), name: "My Deck", commander: null, cards: [] }]; activeId = decks[0].id; }
+    const d = activeDeck() || decks[0];
+    activeId = d.id;
+    state.commander = d.commander || null;
+    state.cards = d.cards || [];
+  } catch (e) {
+    decks = [{ id: uid(), name: "My Deck", commander: null, cards: [] }];
+    activeId = decks[0].id; state.commander = null; state.cards = [];
+  }
 }
-// wrap render to auto-save
+
+function loadActiveIntoState() {
+  const d = activeDeck();
+  state.commander = d ? (d.commander || null) : null;
+  state.cards = d ? (d.cards || []) : [];
+  if (typeof pt !== "undefined") { pt.started = false; }  // a switched deck invalidates the playtest
+}
+function renderDeckSwitcher() {
+  const sel = el("deckSelect");
+  if (!sel) return;
+  sel.innerHTML = decks.map(d => {
+    const n = (d.commander ? 1 : 0) + (d.cards ? d.cards.length : 0);
+    return `<option value="${d.id}" ${d.id===activeId?"selected":""}>${escapeHtml(d.name)} · ${n}</option>`;
+  }).join("");
+}
+function escapeHtml(s) { return (s||"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function switchDeck(id) {
+  syncStateToActive();
+  activeId = id;
+  loadActiveIntoState();
+  render();
+}
+function newDeck() {
+  syncStateToActive();
+  const d = { id: uid(), name: "New Deck " + (decks.length + 1), commander: null, cards: [] };
+  decks.push(d);
+  activeId = d.id;
+  loadActiveIntoState();
+  render();
+  toast("Created a new deck");
+}
+function renameDeck() {
+  const d = activeDeck(); if (!d) return;
+  const name = prompt("Rename deck:", d.name);
+  if (name && name.trim()) { d.name = name.trim(); render(); }
+}
+function duplicateDeck() {
+  syncStateToActive();
+  const d = activeDeck(); if (!d) return;
+  const copy = { id: uid(), name: d.name + " (copy)", commander: d.commander, cards: [...d.cards] };
+  decks.push(copy); activeId = copy.id; loadActiveIntoState(); render();
+  toast("Deck duplicated");
+}
+function deleteDeck() {
+  const d = activeDeck(); if (!d) return;
+  if (!confirm(`Delete "${d.name}"? This can't be undone.`)) return;
+  decks = decks.filter(x => x.id !== d.id);
+  if (!decks.length) decks = [{ id: uid(), name: "My Deck", commander: null, cards: [] }];
+  activeId = decks[0].id; loadActiveIntoState(); render();
+  toast("Deck deleted");
+}
+
+// wrap render to auto-save + refresh the switcher
 const _render = render;
-render = function() { _render(); save(); };
+render = function() { _render(); renderDeckSwitcher(); save(); };
+
+// ---------- View switching ----------
+function setView(view) {
+  document.querySelectorAll('.navbtn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  document.body.classList.toggle('view-playtest', view === 'playtest');
+  document.body.classList.toggle('view-life', view === 'life');
+  el('playtestView').classList.toggle('show', view === 'playtest');
+  el('lifeView').classList.toggle('show', view === 'life');
+  if (view === 'playtest') renderPlaytest();
+  if (view === 'life') ensureLife();
+}
+
+// ---------- Card detail ----------
+let detailCard = null;
+function openCard(card) {
+  detailCard = card;
+  const oracle = card.card_faces
+    ? card.card_faces.map(f => `${f.name}\n${f.oracle_text || ""}`).join("\n\n— // —\n\n")
+    : (card.oracle_text || "");
+  const pt = card.power != null ? `${card.power}/${card.toughness}` : (card.loyalty ? `Loyalty ${card.loyalty}` : "");
+  const prices = card.prices || {};
+  const priceHTML = [
+    prices.usd && `<div class="cd-price"><b>$${prices.usd}</b>USD</div>`,
+    prices.usd_foil && `<div class="cd-price"><b>$${prices.usd_foil}</b>USD foil</div>`,
+    prices.eur && `<div class="cd-price"><b>€${prices.eur}</b>EUR</div>`,
+    prices.tix && `<div class="cd-price"><b>${prices.tix}</b>MTGO tix</div>`
+  ].filter(Boolean).join("") || `<div class="cd-price">No price data</div>`;
+  const legal = card.legalities || {};
+  const fmts = ["commander", "standard", "pioneer", "modern", "legacy", "vintage", "pauper"];
+  const legalHTML = fmts.map(f => {
+    const ok = legal[f] === "legal";
+    return `<span class="legal-tag ${ok ? "legal" : "not"}">${f}: ${(legal[f] || "—").replace(/_/g, " ")}</span>`;
+  }).join("");
+  el("cardBody").innerHTML = `
+    <div class="cd-img"><img src="${img(card,'large')}" alt="${card.name}"/></div>
+    <div class="cd-info">
+      <h2>${card.name} ${card.mana_cost ? `<span class="muted-inline">${card.mana_cost}</span>` : ""}</h2>
+      <div class="cd-type">${card.type_line || ""}${pt ? ` · ${pt}` : ""}</div>
+      <div class="cd-prices">${priceHTML}</div>
+      <div class="cd-oracle">${escapeHtml(oracle)}</div>
+      <div class="cd-section-title">Legality</div>
+      <div class="cd-legal">${legalHTML}</div>
+      <div class="cd-section-title">Rulings</div>
+      <div class="cd-rulings" id="cdRulings">Loading…</div>
+      <div class="cd-section-title">Printings</div>
+      <div class="cd-prints" id="cdPrints">Loading…</div>
+    </div>`;
+  el("cardAdd").textContent = (canBeCommander(card) && !state.commander) ? "★ Set as commander" : "＋ Add to deck";
+  el("cardBg").classList.add("show");
+  if (card.rulings_uri) fetchRulings(card.rulings_uri);
+  if (card.prints_search_uri) fetchPrints(card.prints_search_uri);
+}
+async function fetchRulings(uri) {
+  try {
+    const d = await (await fetch(uri)).json();
+    const node = el("cdRulings"); if (!node) return;
+    if (!d.data || !d.data.length) { node.textContent = "No rulings."; return; }
+    node.innerHTML = d.data.slice(0, 12).map(x => `<div class="r"><div class="d">${x.published_at}</div>${escapeHtml(x.comment)}</div>`).join("");
+  } catch (e) { const n = el("cdRulings"); if (n) n.textContent = "Couldn't load rulings."; }
+}
+async function fetchPrints(uri) {
+  try {
+    const d = await (await fetch(uri)).json();
+    const node = el("cdPrints"); if (!node) return;
+    const seen = new Set(), tags = [];
+    for (const p of (d.data || [])) { if (seen.has(p.set)) continue; seen.add(p.set); tags.push(`<span class="print-tag">${p.set_name} (${(p.set||"").toUpperCase()})</span>`); }
+    node.innerHTML = tags.slice(0, 30).join("") || "—";
+  } catch (e) { const n = el("cdPrints"); if (n) n.textContent = "Couldn't load printings."; }
+}
+function closeCard() { el("cardBg").classList.remove("show"); detailCard = null; }
+
+// ---------- Playtester ----------
+const pt = { library: [], hand: [], bf: [], gy: [], turn: 0, mulls: 0, started: false };
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function ptNewGame() {
+  if (totalCount() < 2) { toast("Build a deck first"); return; }
+  pt.library = shuffle([...state.cards]); // commander starts in the command zone
+  pt.hand = []; pt.bf = []; pt.gy = []; pt.turn = 1; pt.mulls = 0; pt.started = true;
+  for (let i = 0; i < 7 && pt.library.length; i++) pt.hand.push(pt.library.pop());
+  renderPlaytest();
+}
+function ptMulligan() {
+  if (!pt.started) { ptNewGame(); return; }
+  pt.library = pt.library.concat(pt.hand, pt.bf, pt.gy); pt.bf = []; pt.gy = [];
+  shuffle(pt.library); pt.hand = []; pt.mulls++; pt.turn = 1;
+  for (let i = 0; i < 7 && pt.library.length; i++) pt.hand.push(pt.library.pop());
+  toast(`Mulligan ${pt.mulls} — keep, then put ${pt.mulls} on the bottom (right-click to graveyard)`);
+  renderPlaytest();
+}
+function ptDraw() { if (!pt.started) { ptNewGame(); return; } if (!pt.library.length) { toast("Library is empty!"); return; } pt.hand.push(pt.library.pop()); renderPlaytest(); }
+function ptNext() { if (!pt.started) { ptNewGame(); return; } pt.turn++; if (pt.library.length) pt.hand.push(pt.library.pop()); renderPlaytest(); }
+function ptZoneHTML(arr) { return arr.map((c) => `<div class="pcard"><img loading="lazy" src="${img(c,'normal')}" alt="${c.name}"/></div>`).join(""); }
+function renderPlaytest() {
+  el('ptDeckName').textContent = activeDeck() ? "· " + activeDeck().name : "";
+  if (!pt.started) {
+    el('ptEmpty').style.display = 'block';
+    ['ptHand','ptBattlefield','ptGraveyard'].forEach(id => el(id).innerHTML = '');
+    el('ptStats').innerHTML = ''; el('ptHandCount').textContent = 0; el('ptBfCount').textContent = 0; el('ptGyCount').textContent = 0;
+    return;
+  }
+  el('ptEmpty').style.display = 'none';
+  el('ptStats').innerHTML = `<span>Turn <b>${pt.turn}</b></span><span>Library <b>${pt.library.length}</b></span><span>Hand <b>${pt.hand.length}</b></span><span>Mulls <b>${pt.mulls}</b></span>`;
+  el('ptHand').innerHTML = ptZoneHTML(pt.hand);
+  el('ptBattlefield').innerHTML = ptZoneHTML(pt.bf);
+  el('ptGraveyard').innerHTML = ptZoneHTML(pt.gy);
+  el('ptHandCount').textContent = pt.hand.length;
+  el('ptBfCount').textContent = pt.bf.length;
+  el('ptGyCount').textContent = pt.gy.length;
+  [...el('ptHand').children].forEach((node, i) => {
+    node.onclick = () => { pt.bf.push(pt.hand.splice(i, 1)[0]); renderPlaytest(); };
+    node.oncontextmenu = (e) => { e.preventDefault(); pt.gy.push(pt.hand.splice(i, 1)[0]); renderPlaytest(); };
+  });
+  [...el('ptBattlefield').children].forEach((node, i) => {
+    node.onclick = () => { pt.hand.push(pt.bf.splice(i, 1)[0]); renderPlaytest(); };
+    node.oncontextmenu = (e) => { e.preventDefault(); pt.gy.push(pt.bf.splice(i, 1)[0]); renderPlaytest(); };
+  });
+  [...el('ptGraveyard').children].forEach((node, i) => {
+    node.onclick = () => { pt.hand.push(pt.gy.splice(i, 1)[0]); renderPlaytest(); };
+  });
+}
+
+// ---------- Life tracker ----------
+let life = null;
+function buildLife() {
+  const n = parseInt(el('lifePlayers').value, 10);
+  const start = parseInt(el('lifeStart').value, 10);
+  const players = [];
+  for (let i = 0; i < n; i++) players.push({ name: "Player " + (i + 1), life: start, poison: 0, energy: 0, monarch: false, cmd: {} });
+  life = { players, start };
+}
+function ensureLife() { if (!life) buildLife(); renderLife(); }
+function initials(o, j) { return (o.name || ("P" + (j + 1))).split(/\s+/).map(w => w[0] || "").join("").slice(0, 3) || ("P" + (j + 1)); }
+function renderLife() {
+  if (!life) buildLife();
+  const wrap = el('players');
+  wrap.className = 'players p' + life.players.length;
+  wrap.innerHTML = life.players.map((p, idx) => {
+    const dead = p.life <= 0 || p.poison >= 10 || Object.values(p.cmd).some(v => v >= 21);
+    const opps = life.players.map((o, j) => j === idx ? "" :
+      `<span class="cdmg" data-p="${idx}" data-from="${j}" title="${escapeHtml(o.name)} commander damage">${initials(o,j)} <b>${p.cmd[j]||0}</b></span>`).join("");
+    return `<div class="player ${dead ? 'dead' : ''}">
+      <input class="pname" value="${escapeHtml(p.name)}" data-idx="${idx}"/>
+      <div class="life">
+        <button data-act="dec" data-idx="${idx}">−</button>
+        <div class="lv">${p.life}</div>
+        <button data-act="inc" data-idx="${idx}">＋</button>
+      </div>
+      <div class="extra">
+        <span class="pill ${p.monarch ? 'on' : ''}" data-act="monarch" data-idx="${idx}">👑</span>
+        <span class="pill" data-act="poison" data-idx="${idx}">☠ <b>${p.poison}</b></span>
+        <span class="pill" data-act="energy" data-idx="${idx}">⚡ <b>${p.energy}</b></span>
+        <span class="muted-inline">cmdr dmg →</span>
+      </div>
+      <div class="cmd-grid">${opps}</div>
+    </div>`;
+  }).join("");
+  wrap.querySelectorAll('.life button').forEach(b => {
+    const i = +b.dataset.idx;
+    b.onclick = (e) => { life.players[i].life += (b.dataset.act === 'inc' ? 1 : -1) * (e.shiftKey ? 5 : 1); renderLife(); };
+  });
+  wrap.querySelectorAll('.pname').forEach(inp => { inp.onchange = () => { life.players[+inp.dataset.idx].name = inp.value; renderLife(); }; });
+  wrap.querySelectorAll('.pill').forEach(pl => {
+    const i = +pl.dataset.idx, act = pl.dataset.act;
+    pl.onclick = () => {
+      const p = life.players[i];
+      if (act === 'monarch') { const was = p.monarch; life.players.forEach(x => x.monarch = false); p.monarch = !was; }
+      else if (act === 'poison') p.poison++;
+      else if (act === 'energy') p.energy++;
+      renderLife();
+    };
+    pl.oncontextmenu = (e) => {
+      e.preventDefault(); const p = life.players[i];
+      if (act === 'monarch') p.monarch = false;
+      else if (act === 'poison') p.poison = Math.max(0, p.poison - 1);
+      else if (act === 'energy') p.energy = Math.max(0, p.energy - 1);
+      renderLife();
+    };
+  });
+  wrap.querySelectorAll('.cdmg').forEach(c => {
+    const p = +c.dataset.p, from = +c.dataset.from;
+    c.onclick = () => { const pl = life.players[p]; pl.cmd[from] = (pl.cmd[from] || 0) + 1; pl.life -= 1; renderLife(); };
+    c.oncontextmenu = (e) => { e.preventDefault(); const pl = life.players[p]; if (pl.cmd[from] > 0) { pl.cmd[from]--; pl.life += 1; } renderLife(); };
+  });
+}
 
 // ---------- Events ----------
 el("searchBtn").addEventListener("click", doSearch);
@@ -952,6 +1455,49 @@ el("modalBg").addEventListener("click", (e) => { if (e.target === el("modalBg"))
 el("analyzeBtn").addEventListener("click", openAnalysis);
 el("analysisClose").addEventListener("click", closeAnalysis);
 el("analysisBg").addEventListener("click", (e) => { if (e.target === el("analysisBg")) closeAnalysis(); });
+
+// Top nav
+document.querySelectorAll('.navbtn').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+
+// Visual filters
+el("filterBtn").addEventListener("click", () => {
+  const p = el("filterPanel");
+  p.style.display = p.style.display === "none" ? "flex" : "none";
+});
+el("filterClear").addEventListener("click", () => {
+  document.querySelectorAll('#colorPick input').forEach(c => c.checked = false);
+  el("typeSel").value = ""; el("raritySel").value = ""; el("cmcMin").value = ""; el("cmcMax").value = ""; el("idLock").checked = false;
+});
+
+// Deck switcher
+el("deckSelect").addEventListener("change", (e) => switchDeck(e.target.value));
+el("deckNew").addEventListener("click", newDeck);
+el("deckRename").addEventListener("click", renameDeck);
+el("deckDup").addEventListener("click", duplicateDeck);
+el("deckDel").addEventListener("click", deleteDeck);
+
+// Card detail
+el("cardClose").addEventListener("click", closeCard);
+el("cardBg").addEventListener("click", (e) => { if (e.target === el("cardBg")) closeCard(); });
+el("cardAdd").addEventListener("click", () => { if (detailCard) { smartAdd(detailCard); closeCard(); } });
+
+// Playtest
+el("ptNewGame").addEventListener("click", ptNewGame);
+el("ptMulligan").addEventListener("click", ptMulligan);
+el("ptDraw").addEventListener("click", ptDraw);
+el("ptNextTurn").addEventListener("click", ptNext);
+
+// Life tracker
+el("lifePlayers").addEventListener("change", () => { buildLife(); renderLife(); });
+el("lifeStart").addEventListener("change", () => { buildLife(); renderLife(); });
+el("lifeReset").addEventListener("click", () => { buildLife(); renderLife(); toast("Life reset"); });
+el("lifeDie").addEventListener("click", () => toast("🎲 d20 → " + (1 + Math.floor(Math.random() * 20))));
+el("lifeCoin").addEventListener("click", () => toast("🪙 " + (Math.random() < 0.5 ? "Heads" : "Tails")));
+
+// Global ESC closes any open overlay
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { closeCard(); closeModal(); closeAnalysis(); }
+});
 
 // ---------- Init ----------
 load();
