@@ -238,7 +238,7 @@
   /* Views */
   .view { display: none; height: calc(100vh - 67px); flex-direction: column; }
   .view.show { display: flex; }
-  body.view-playtest #buildView, body.view-life #buildView { display: none; }
+  body.view-playtest #buildView, body.view-life #buildView, body.view-collection #buildView { display: none; }
   .view-toolbar { display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
   .vt-title { font-size: 16px; font-weight: 700; }
   .muted-inline { color: var(--muted); font-weight: 400; font-size: 13px; }
@@ -290,8 +290,30 @@
   .cd-prints { display: flex; flex-wrap: wrap; gap: 6px; }
   .print-tag { font-size: 11px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 5px; padding: 3px 7px; color: var(--muted); }
 
-  /* info button on cards */
+  /* action buttons on cards */
   .card .info { position: absolute; top: 8px; right: 44px; background: rgba(12,15,22,.85); color: #fff; border: 1px solid var(--border); width: 30px; height: 30px; border-radius: 50%; font-size: 14px; line-height: 1; padding: 0; }
+  .card .collect { position: absolute; top: 8px; right: 80px; background: rgba(12,15,22,.85); color: #fff; border: 1px solid var(--accent); width: 30px; height: 30px; border-radius: 50%; font-size: 15px; line-height: 1; padding: 0; }
+  .card .price-badge { position: absolute; bottom: 36px; right: 8px; background: rgba(12,15,22,.92); color: var(--accent); border: 1px solid var(--border); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; }
+  .card .owned-badge { position: absolute; bottom: 36px; left: 8px; background: rgba(158,201,166,.92); color: #11281a; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 5px; }
+
+  /* Collection view */
+  .col-scroll { flex: 1; overflow-y: auto; padding: 14px 18px; }
+  .col-empty { color: var(--muted); text-align: center; padding: 50px 20px; }
+  .col-row { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 9px; border: 1px solid transparent; }
+  .col-row:hover { background: var(--panel); border-color: var(--border); }
+  .col-row .thumb { width: 42px; height: 42px; border-radius: 6px; object-fit: cover; object-position: top; background: #0b0d11; flex: 0 0 auto; }
+  .col-row .cinfo { flex: 1; min-width: 0; }
+  .col-row .cinfo .cn { font-size: 14px; font-weight: 600; cursor: pointer; }
+  .col-row .cinfo .cn:hover { color: var(--accent-2); }
+  .col-row .cinfo .cset { font-size: 11px; color: var(--muted); }
+  .col-row .cprice { font-size: 13px; color: var(--accent); min-width: 64px; text-align: right; }
+  .col-row .cline { font-size: 12px; color: var(--muted); min-width: 70px; text-align: right; }
+  .col-row .qty { display: flex; align-items: center; gap: 6px; }
+  .col-row .qty button { width: 28px; height: 28px; border-radius: 6px; background: var(--panel-2); color: var(--text); border: 1px solid var(--border); font-size: 16px; }
+  .col-row .qty .qn { min-width: 28px; text-align: center; font-weight: 700; }
+  .col-row .crem { background: transparent; border: none; color: var(--muted); font-size: 16px; cursor: pointer; }
+  .col-row .crem:hover { color: var(--danger); }
+  .col-deckhint { font-size: 11px; padding: 2px 7px; border-radius: 5px; background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); }
 
   /* Playtest */
   .pt-zones { flex: 1; overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 14px; }
@@ -365,6 +387,7 @@
   <h1>⚔︎ <span class="accent">Commander</span> Deckbuilder</h1>
   <nav class="topnav" id="topnav">
     <button class="navbtn active" data-view="build">Build</button>
+    <button class="navbtn" data-view="collection">Collection</button>
     <button class="navbtn" data-view="playtest">Playtest</button>
     <button class="navbtn" data-view="life">Life</button>
   </nav>
@@ -494,6 +517,27 @@
   <div class="pt-empty" id="ptEmpty">Build a deck first, then press <b>New game</b> to draw an opening hand.</div>
 </div>
 
+<!-- COLLECTION VIEW -->
+<div class="view" id="collectionView">
+  <div class="view-toolbar">
+    <div class="vt-title">▣ Collection</div>
+    <div class="vt-stats" id="colStats"></div>
+    <div class="spacer"></div>
+    <input id="colSearch" type="text" class="fsel" style="min-width:180px" placeholder="Filter owned cards…" />
+    <select id="colSort" class="fsel" title="Sort">
+      <option value="name">Name</option>
+      <option value="price">Price ↓</option>
+      <option value="qty">Quantity ↓</option>
+      <option value="cmc">Mana value</option>
+    </select>
+    <button class="ghost tiny" id="colExport">Export CSV</button>
+  </div>
+  <div class="col-scroll" id="colScroll">
+    <div class="col-empty" id="colEmpty">Your collection is empty. On the <b>Build</b> tab, use the <b>▣</b> button on a card (or “Add to collection” in a card's details) to track what you own.</div>
+    <div id="colList"></div>
+  </div>
+</div>
+
 <!-- LIFE TRACKER VIEW -->
 <div class="view" id="lifeView">
   <div class="view-toolbar">
@@ -518,6 +562,7 @@
     <div class="cd-body" id="cardBody"></div>
     <div class="modal-actions">
       <button class="ghost" id="cardClose">Close</button>
+      <button class="ghost" id="cardCollect">▣ Add to collection</button>
       <button id="cardAdd">＋ Add to deck</button>
     </div>
   </div>
@@ -585,7 +630,16 @@ const state = {
 let decks = [];         // [{ id, name, commander, cards }]
 let activeId = null;
 let uidCounter = 1;
+let collection = [];    // [{ card, qty }] — cards the user owns
 function uid() { return "d" + (uidCounter++) + "_" + (decks.length + 1); }
+
+// ---------- Prices ----------
+function priceUSD(card) {
+  const p = card && card.prices;
+  const v = p && (p.usd || p.usd_foil);
+  return v ? parseFloat(v) : 0;
+}
+function fmtUSD(n) { return "$" + (n || 0).toFixed(2); }
 
 // Local account system (no backend): accounts live in localStorage, passwords
 // are PBKDF2-hashed (never stored in plaintext). currentKey selects which
@@ -744,21 +798,27 @@ function makeResultCard(card) {
   const div = document.createElement("div");
   div.className = "card";
   const illegal = state.commander && !withinIdentity(card);
+  const price = priceUSD(card);
+  const owned = ownedQty(card.name);
   div.innerHTML = `
     <img loading="lazy" src="${img(card,'normal')}" alt="${card.name}" />
     ${illegal ? `<div class="badge-illegal">off-color</div>` : ``}
     <button class="info" title="Card details">ℹ</button>
+    <button class="collect" title="Add to collection">▣</button>
     <button class="add" title="Add to deck">＋</button>
+    ${price ? `<div class="price-badge">${fmtUSD(price)}</div>` : ``}
+    ${owned ? `<div class="owned-badge">✓ ${owned} owned</div>` : ``}
     <div class="meta">
       <div class="nm">${card.name}</div>
       <div class="ty">${(card.type_line||"").split("//")[0].trim()}</div>
     </div>`;
   div.addEventListener("click", (ev) => {
-    if (ev.target.closest(".add") || ev.target.closest(".info")) return;
+    if (ev.target.closest(".add") || ev.target.closest(".info") || ev.target.closest(".collect")) return;
     smartAdd(card);
   });
   div.querySelector(".add").addEventListener("click", (ev) => { ev.stopPropagation(); addCard(card); });
   div.querySelector(".info").addEventListener("click", (ev) => { ev.stopPropagation(); openCard(card); });
+  div.querySelector(".collect").addEventListener("click", (ev) => { ev.stopPropagation(); addToCollection(card); });
   return div;
 }
 
@@ -900,6 +960,8 @@ function renderStats() {
   const nonland = all.filter(c => primaryType(c) !== "Land");
   const lands = all.length - nonland.length;
   const avg = nonland.length ? (nonland.reduce((s,c)=>s+cmcOf(c),0)/nonland.length) : 0;
+  const value = all.reduce((s,c)=>s+priceUSD(c),0);
+  const ownedInDeck = all.filter(c => ownedQty(c.name) > 0).length;
 
   // color identity breakdown across deck
   const colorCount = { W:0,U:0,B:0,R:0,G:0 };
@@ -923,6 +985,8 @@ function renderStats() {
     <div>Lands <b>${lands}</b></div>
     <div>Nonland <b>${nonland.length}</b></div>
     <div>Avg CMC <b>${avg.toFixed(2)}</b></div>
+    <div>Value <b>${fmtUSD(value)}</b></div>
+    <div title="Cards in this deck you own">Owned <b>${ownedInDeck}/${all.length}</b></div>
     <div>Identity ${pips || "<b>—</b>"}</div>
     ${curve}`;
 }
@@ -1274,7 +1338,7 @@ function dataKey() { return DATA_PREFIX + (auth.currentKey || "__guest__"); }
 function save() {
   try {
     syncStateToActive();
-    localStorage.setItem(dataKey(), JSON.stringify({ decks, activeId, uidCounter }));
+    localStorage.setItem(dataKey(), JSON.stringify({ decks, activeId, uidCounter, collection }));
   } catch (e) {}
 }
 function load() {
@@ -1301,8 +1365,9 @@ function load() {
       decks = data.decks || [];
       activeId = data.activeId || (decks[0] && decks[0].id) || null;
       uidCounter = data.uidCounter || decks.length + 1;
+      collection = data.collection || [];
     } else {
-      decks = []; activeId = null; uidCounter = 1;
+      decks = []; activeId = null; uidCounter = 1; collection = [];
     }
     if (!decks.length) { decks = [{ id: uid(), name: "My Deck", commander: null, cards: [] }]; activeId = decks[0].id; }
     const d = activeDeck() || decks[0];
@@ -1370,6 +1435,77 @@ function deleteDeck() {
 // wrap render to auto-save + refresh the switcher
 const _render = render;
 render = function() { _render(); renderDeckSwitcher(); save(); };
+
+// ---------- Collection ----------
+function ownedQty(name) { const e = collection.find(x => x.card.name === name); return e ? e.qty : 0; }
+function addToCollection(card, n = 1) {
+  const e = collection.find(x => x.card.name === card.name);
+  if (e) e.qty += n; else collection.push({ card, qty: n });
+  toast(`Added ${card.name} to collection (${ownedQty(card.name)})`);
+  render();
+  if (document.body.classList.contains("view-collection")) renderCollection();
+}
+function setOwnedQty(name, qty) {
+  const i = collection.findIndex(x => x.card.name === name);
+  if (i < 0) return;
+  if (qty <= 0) collection.splice(i, 1); else collection[i].qty = qty;
+  render(); renderCollection();
+}
+function removeFromCollection(name) { collection = collection.filter(x => x.card.name !== name); render(); renderCollection(); }
+function collectionCount() { return collection.reduce((s, x) => s + x.qty, 0); }
+function collectionValue() { return collection.reduce((s, x) => s + priceUSD(x.card) * x.qty, 0); }
+
+function renderCollection() {
+  const list = el("colList"), empty = el("colEmpty");
+  el("colStats").innerHTML = `<span><b>${collectionCount()}</b> cards</span><span><b>${collection.length}</b> unique</span><span>Value <b>${fmtUSD(collectionValue())}</b></span>`;
+  if (!collection.length) { empty.style.display = "block"; list.innerHTML = ""; return; }
+  empty.style.display = "none";
+  const q = (el("colSearch").value || "").toLowerCase();
+  const sort = el("colSort").value;
+  const items = collection.filter(x => x.card.name.toLowerCase().includes(q));
+  items.sort((a, b) => {
+    if (sort === "price") return priceUSD(b.card) - priceUSD(a.card);
+    if (sort === "qty") return b.qty - a.qty;
+    if (sort === "cmc") return cmcOf(a.card) - cmcOf(b.card) || a.card.name.localeCompare(b.card.name);
+    return a.card.name.localeCompare(b.card.name);
+  });
+  list.innerHTML = items.map(x => {
+    const c = x.card, price = priceUSD(c), line = price * x.qty;
+    return `<div class="col-row" data-name="${escapeHtml(c.name)}">
+      <img class="thumb" loading="lazy" src="${img(c,'small') || img(c,'normal')}" alt=""/>
+      <div class="cinfo">
+        <div class="cn">${escapeHtml(c.name)} ${inDeck(c.name) ? '<span class="col-deckhint">in deck</span>' : ''}</div>
+        <div class="cset">${escapeHtml(c.set_name || "")}${c.type_line ? " · " + c.type_line.split("//")[0].trim() : ""}</div>
+      </div>
+      <div class="cprice">${price ? fmtUSD(price) : "—"}</div>
+      <div class="qty"><button data-act="dec">−</button><span class="qn">${x.qty}</span><button data-act="inc">＋</button></div>
+      <div class="cline">${price ? fmtUSD(line) : "—"}</div>
+      <button class="crem" title="Remove from collection">🗑</button>
+    </div>`;
+  }).join("");
+  list.querySelectorAll(".col-row").forEach(row => {
+    const name = row.dataset.name;
+    const open = () => { const e = collection.find(x => x.card.name === name); if (e) openCard(e.card); };
+    row.querySelector(".cn").addEventListener("click", open);
+    row.querySelector(".thumb").addEventListener("click", open);
+    row.querySelectorAll(".qty button").forEach(b => b.addEventListener("click", () => {
+      const e = collection.find(x => x.card.name === name); if (!e) return;
+      setOwnedQty(name, e.qty + (b.dataset.act === "inc" ? 1 : -1));
+    }));
+    row.querySelector(".crem").addEventListener("click", () => removeFromCollection(name));
+  });
+}
+function exportCollectionCSV() {
+  if (!collection.length) { toast("Collection is empty"); return; }
+  const rows = [["Quantity", "Name", "Set", "USD", "Line USD"]];
+  for (const x of collection) { const p = priceUSD(x.card); rows.push([x.qty, x.card.name, x.card.set_name || "", p ? p.toFixed(2) : "", p ? (p * x.qty).toFixed(2) : ""]); }
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = `collection-${(auth.email || "guest").replace(/[^a-z0-9]/gi, "_")}.csv`;
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  toast("Collection CSV downloaded");
+}
 
 // ---------- Local accounts ----------
 const ACC_KEY = "cmdr-accounts";   // { currentUser, users: { email: {salt, hash, created} } }
@@ -1515,10 +1651,13 @@ function setView(view) {
   document.querySelectorAll('.navbtn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
   document.body.classList.toggle('view-playtest', view === 'playtest');
   document.body.classList.toggle('view-life', view === 'life');
+  document.body.classList.toggle('view-collection', view === 'collection');
   el('playtestView').classList.toggle('show', view === 'playtest');
   el('lifeView').classList.toggle('show', view === 'life');
+  el('collectionView').classList.toggle('show', view === 'collection');
   if (view === 'playtest') renderPlaytest();
   if (view === 'life') ensureLife();
+  if (view === 'collection') renderCollection();
 }
 
 // ---------- Card detail ----------
@@ -1732,6 +1871,12 @@ el("deckDel").addEventListener("click", deleteDeck);
 el("cardClose").addEventListener("click", closeCard);
 el("cardBg").addEventListener("click", (e) => { if (e.target === el("cardBg")) closeCard(); });
 el("cardAdd").addEventListener("click", () => { if (detailCard) { smartAdd(detailCard); closeCard(); } });
+el("cardCollect").addEventListener("click", () => { if (detailCard) addToCollection(detailCard); });
+
+// Collection
+el("colSearch").addEventListener("input", renderCollection);
+el("colSort").addEventListener("change", renderCollection);
+el("colExport").addEventListener("click", exportCollectionCSV);
 
 // Playtest
 el("ptNewGame").addEventListener("click", ptNewGame);

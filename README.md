@@ -21,6 +21,10 @@ A fast, installable **Progressive Web App** for building and analyzing *Magic: T
 - **Backup / Restore** your decks to a JSON file to move them between devices.
 - *Local-only by design:* accounts and data live in this browser. There is no server, so decks don't sync across devices automatically (use Backup/Restore). The storage layer is isolated, so it can be swapped for a backend (e.g. Supabase) later without changing the UI.
 
+**▣ Collection** — track the cards you own with quantities. Add from any search result (the **▣** button) or a card's detail page. Sort by name / price / quantity / mana value, filter, and see your total card count and **collection value**. Export to CSV. Decks show how many cards you already own (e.g. `Owned 64/100`).
+
+**💲 Prices** — USD price badges on search results, total deck value and collection value, and full USD/EUR/MTGO-tix pricing on each card's detail page (live from Scryfall).
+
 **🎴 Playtest** — shuffle and draw an opening hand, London mulligan, draw step, turn counter; play cards to the battlefield, discard to the graveyard, and watch your library count down. Goldfish a deck without a table.
 
 **❤︎ Life tracker** — in-person multiplayer Commander tool for 2–6 players: life totals (shift-click for ±5), a commander-damage grid (21 = dead), poison (10 = dead) and energy counters, monarch toggle, plus a d20 roller and coin flip.
