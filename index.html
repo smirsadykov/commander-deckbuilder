@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Commander Deckbuilder</title>
+<meta name="description" content="Build and analyze MTG Commander (EDH) decks — card search, color-identity enforcement, mana curve, land calculator, and synergy detection. Works offline." />
+<!-- PWA -->
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#0f1115" />
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Deckbuilder" />
+<meta name="mobile-web-app-capable" content="yes" />
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #181b22;
+    --panel-2: #1f232c;
+    --border: #2a2f3a;
+    --text: #e6e8ec;
+    --muted: #9aa3b2;
+    --accent: #c9a227;
+    --accent-2: #6b8afd;
+    --danger: #e05260;
+    --w: #f7f4e9; --u: #a3c0e8; --b: #b9a8c9; --r: #e89a8a; --g: #9ec9a6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    background: linear-gradient(180deg, #14171d, #0f1115);
+  }
+  header h1 {
+    font-size: 20px;
+    margin: 0;
+    letter-spacing: 0.3px;
+  }
+  header h1 .accent { color: var(--accent); }
+  .commander-bar {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .pip {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,0,0,.4);
+    font-size: 11px;
+    text-align: center;
+    line-height: 16px;
+    font-weight: 700;
+    color: #1a1a1a;
+  }
+  .pip.W { background: var(--w); } .pip.U { background: var(--u); }
+  .pip.B { background: var(--b); } .pip.R { background: var(--r); }
+  .pip.G { background: var(--g); } .pip.C { background: #cfd3da; }
+
+  main {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 0;
+    height: calc(100vh - 67px);
+  }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; height: auto; } }
+
+  .col { display: flex; flex-direction: column; min-height: 0; }
+  .col.search { border-right: 1px solid var(--border); }
+
+  .toolbar { padding: 14px 18px; border-bottom: 1px solid var(--border); }
+  .searchrow { display: flex; gap: 8px; }
+  input[type="text"] {
+    flex: 1;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 11px 13px;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+  }
+  input[type="text"]:focus { border-color: var(--accent-2); }
+  button {
+    background: var(--accent-2);
+    color: #0c0f16;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { filter: brightness(1.08); }
+  button.ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+  button.tiny { padding: 4px 9px; font-size: 12px; border-radius: 6px; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  .hint code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; }
+
+  .scroll { overflow-y: auto; padding: 14px 18px; flex: 1; }
+
+  .results { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform .08s, border-color .08s;
+    position: relative;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--accent-2); }
+  .card img { width: 100%; display: block; aspect-ratio: 488/680; background: #0b0d11; }
+  .card .meta { padding: 7px 9px; }
+  .card .nm { font-size: 12px; font-weight: 600; line-height: 1.25; }
+  .card .ty { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .card .add {
+    position: absolute; top: 8px; right: 8px;
+    background: rgba(12,15,22,.85);
+    color: #fff; border: 1px solid var(--accent-2);
+    width: 30px; height: 30px; border-radius: 50%;
+    font-size: 18px; line-height: 1; padding: 0;
+  }
+  .badge-illegal {
+    position: absolute; top: 8px; left: 8px;
+    background: rgba(224,82,96,.92); color: #fff;
+    font-size: 10px; font-weight: 700; padding: 3px 6px; border-radius: 5px;
+  }
+
+  /* Deck column */
+  .col.deck { background: #12141a; }
+  .deckhead {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .deckhead .count { font-size: 22px; font-weight: 700; }
+  .deckhead .count small { font-size: 13px; color: var(--muted); font-weight: 400; }
+  .deckhead .spacer { flex: 1; }
+  .stat-strip { display: flex; gap: 14px; font-size: 12px; color: var(--muted); padding: 10px 18px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .stat-strip b { color: var(--text); }
+
+  .group-title { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 14px 0 6px; }
+  .deckitem {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 8px; border-radius: 7px;
+  }
+  .deckitem:hover { background: var(--panel); }
+  .deckitem .cmc {
+    width: 22px; height: 22px; border-radius: 5px;
+    background: var(--panel-2); color: var(--muted);
+    font-size: 11px; text-align: center; line-height: 22px; flex: 0 0 auto;
+  }
+  .deckitem .dn { flex: 1; font-size: 13px; }
+  .deckitem .dn .as-cmd { color: var(--accent); font-weight: 600; }
+  .deckitem .acts { display: flex; gap: 4px; opacity: 0; }
+  .deckitem:hover .acts { opacity: 1; }
+  .deckitem.iscmd { background: rgba(201,162,39,.08); }
+
+  .empty { color: var(--muted); text-align: center; padding: 40px 20px; font-size: 14px; }
+  .spinner { color: var(--muted); padding: 24px; text-align: center; }
+
+  .footer-actions { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+
+  /* Modal for export */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,.6);
+    display: none; align-items: center; justify-content: center; z-index: 50;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    width: min(520px, 92vw); max-height: 80vh; display: flex; flex-direction: column;
+  }
+  .modal h3 { margin: 0; padding: 16px 18px; border-bottom: 1px solid var(--border); font-size: 16px; }
+  .modal textarea {
+    flex: 1; margin: 14px 18px; min-height: 240px; resize: vertical;
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px; font-family: ui-monospace, Menlo, monospace; font-size: 13px;
+  }
+  .modal .modal-actions { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; }
+
+  /* Analysis modal */
+  .modal.analysis { width: min(700px, 95vw); max-height: 88vh; }
+  .modal.analysis .body { overflow-y: auto; padding: 18px; }
+  .a-section { margin-bottom: 22px; }
+  .a-section:last-child { margin-bottom: 4px; }
+  .a-section h4 { margin: 0 0 11px; font-size: 12px; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); }
+  .bigstat { display: flex; gap: 12px; flex-wrap: wrap; }
+  .bigstat .b { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; flex: 1; min-width: 110px; }
+  .bigstat .b .n { font-size: 24px; font-weight: 700; line-height: 1.1; }
+  .bigstat .b .n small { font-size: 13px; color: var(--muted); font-weight: 400; }
+  .bigstat .b .l { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-top: 3px; }
+  .rolebar { margin-bottom: 13px; }
+  .rolebar .top { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; margin-bottom: 5px; }
+  .rolebar .top .v { color: var(--muted); font-size: 12px; }
+  .rolebar .top .v b { color: var(--text); font-size: 14px; }
+  .rolebar .track { height: 8px; background: var(--panel-2); border-radius: 6px; overflow: hidden; }
+  .rolebar .fill { height: 100%; border-radius: 6px; transition: width .3s; }
+  .fill.under { background: var(--danger); }
+  .fill.ok { background: var(--g); }
+  .fill.over { background: var(--accent-2); }
+  .advice { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .advice.warn { color: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { background: var(--panel-2); border: 1px solid var(--border); border-radius: 999px; padding: 7px 13px; font-size: 12px; }
+  .chip b { color: var(--accent); }
+  .chip .ex { display: block; font-size: 10.5px; color: var(--muted); margin-top: 2px; max-width: 220px; }
+  .callout { background: var(--panel-2); border-left: 3px solid var(--accent); padding: 13px 15px; border-radius: 8px; font-size: 13px; line-height: 1.55; }
+  .callout b { color: var(--text); }
+  .muted-note { font-size: 11.5px; color: var(--muted); margin-top: 8px; font-style: italic; }
+
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    padding: 10px 16px; border-radius: 8px; font-size: 13px; opacity: 0;
+    transition: opacity .2s; pointer-events: none; z-index: 60;
+  }
+  .toast.show { opacity: 1; }
+  .curve { display: flex; align-items: flex-end; gap: 4px; height: 38px; }
+  .curve .bar { flex: 1; background: var(--accent-2); border-radius: 3px 3px 0 0; min-height: 2px; position: relative; }
+  .curve .bar span { position: absolute; top: -15px; left: 0; right: 0; text-align: center; font-size: 10px; color: var(--muted); }
+  .curve .lbl { font-size: 10px; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>⚔︎ <span class="accent">Commander</span> Deckbuilder</h1>
+  <button class="ghost tiny" id="installBtn" style="display:none">⤓ Install</button>
+  <div class="commander-bar" id="commanderBar">
+    <span>No commander set</span>
+  </div>
+</header>
+
+<main>
+  <!-- SEARCH -->
+  <section class="col search">
+    <div class="toolbar">
+      <div class="searchrow">
+        <input id="q" type="text" placeholder="Search cards…  e.g. Atraxa, or  t:dragon c:r" autocomplete="off" />
+        <button id="searchBtn">Search</button>
+      </div>
+      <div class="hint">
+        Powered by Scryfall. Use syntax like <code>t:instant</code>, <code>c:wug</code>, <code>cmc&lt;=3</code>, <code>o:draw</code>.
+        Click a card to add it. Click <b>＋</b> only to add without setting commander.
+      </div>
+    </div>
+    <div class="scroll">
+      <div id="results" class="results"></div>
+      <div id="searchState" class="empty">Search for a card to get started.</div>
+    </div>
+  </section>
+
+  <!-- DECK -->
+  <section class="col deck">
+    <div class="deckhead">
+      <div class="count"><span id="deckCount">0</span><small>/100</small></div>
+      <div class="spacer"></div>
+      <button class="tiny" id="analyzeBtn" style="background:var(--accent);color:#1a1a1a;font-weight:700">✦ Analyze</button>
+      <button class="ghost tiny" id="exportBtn">Export</button>
+      <button class="ghost tiny" id="importBtn">Import</button>
+      <button class="ghost tiny" id="clearBtn">Clear</button>
+    </div>
+    <div class="stat-strip" id="statStrip"></div>
+    <div class="scroll" id="deckScroll">
+      <div class="empty" id="deckEmpty">Your deck is empty. Add a commander first — search a legendary creature and add it.</div>
+      <div id="deckList"></div>
+    </div>
+  </section>
+</main>
+
+<!-- Export/Import modal -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3 id="modalTitle">Export deck</h3>
+    <textarea id="modalText" spellcheck="false"></textarea>
+    <div class="modal-actions">
+      <button class="ghost" id="modalCancel">Close</button>
+      <button id="modalPrimary">Copy</button>
+    </div>
+  </div>
+</div>
+
+<!-- Analysis modal -->
+<div class="modal-bg" id="analysisBg">
+  <div class="modal analysis">
+    <h3>✦ Deck Analysis</h3>
+    <div class="body" id="analysisBody"></div>
+    <div class="modal-actions">
+      <button class="ghost" id="analysisClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SCRYFALL = "https://api.scryfall.com";
+const PIP = { W: "W", U: "U", B: "B", R: "R", G: "G" };
+
+const state = {
+  commander: null,      // card object
+  cards: [],            // array of card objects (singleton, excludes commander)
+};
+
+const el = (id) => document.getElementById(id);
+const $results = el("results"), $searchState = el("searchState");
+
+// ---------- Toast ----------
+let toastTimer;
+function toast(msg) {
+  const t = el("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+// ---------- Helpers ----------
+function colorIdentity(card) { return card.color_identity || []; }
+function isLegendaryCreature(card) {
+  const tl = (card.type_line || "");
+  return /Legendary/.test(tl) && (/Creature/.test(tl) || /Background/.test(tl));
+}
+function canBeCommander(card) {
+  const tl = card.type_line || "";
+  // Legendary creatures, or cards that say "can be your commander"
+  if (isLegendaryCreature(card)) return true;
+  const txt = (card.oracle_text || "") + (card.card_faces ? card.card_faces.map(f=>f.oracle_text||"").join(" ") : "");
+  return /can be your commander/i.test(txt);
+}
+function cmcOf(card) { return card.cmc != null ? card.cmc : 0; }
+function primaryType(card) {
+  const tl = (card.type_line || "").split("//")[0];
+  const order = ["Creature","Planeswalker","Instant","Sorcery","Artifact","Enchantment","Battle","Land"];
+  for (const t of order) if (tl.includes(t)) return t;
+  return "Other";
+}
+function img(card, size="normal") {
+  if (card.image_uris) return card.image_uris[size] || card.image_uris.normal;
+  if (card.card_faces && card.card_faces[0].image_uris) return card.card_faces[0].image_uris[size];
+  return "";
+}
+function withinIdentity(card) {
+  if (!state.commander) return true;
+  const cmd = new Set(colorIdentity(state.commander));
+  return colorIdentity(card).every(c => cmd.has(c));
+}
+function isBasic(card) {
+  const tl = card.type_line || "";
+  return tl.includes("Basic") && tl.includes("Land");
+}
+function inDeck(name) {
+  return (state.commander && state.commander.name === name) || state.cards.some(c => c.name === name);
+}
+
+// ---------- Search ----------
+let searchSeq = 0;
+async function doSearch() {
+  const raw = el("q").value.trim();
+  if (!raw) return;
+  const seq = ++searchSeq;
+  $results.innerHTML = "";
+  $searchState.style.display = "block";
+  $searchState.className = "spinner";
+  $searchState.textContent = "Searching…";
+
+  // If commander set, gently bias by color identity but don't force it.
+  const url = `${SCRYFALL}/cards/search?q=${encodeURIComponent(raw)}&unique=cards&order=name`;
+  try {
+    const res = await fetch(url);
+    if (seq !== searchSeq) return;
+    if (!res.ok) {
+      const j = await res.json().catch(() => ({}));
+      $searchState.className = "empty";
+      $searchState.textContent = j.details || `No cards found for “${raw}”.`;
+      return;
+    }
+    const data = await res.json();
+    if (seq !== searchSeq) return;
+    renderResults(data.data.slice(0, 60));
+  } catch (e) {
+    if (seq !== searchSeq) return;
+    $searchState.className = "empty";
+    $searchState.textContent = "Network error — check your connection.";
+  }
+}
+
+function renderResults(cards) {
+  $searchState.style.display = "none";
+  $results.innerHTML = "";
+  if (!cards.length) {
+    $searchState.style.display = "block";
+    $searchState.className = "empty";
+    $searchState.textContent = "No results.";
+    return;
+  }
+  for (const card of cards) {
+    const div = document.createElement("div");
+    div.className = "card";
+    const illegal = state.commander && !withinIdentity(card);
+    div.innerHTML = `
+      <img loading="lazy" src="${img(card,'normal')}" alt="${card.name}" />
+      ${illegal ? `<div class="badge-illegal">off-color</div>` : ``}
+      <button class="add" title="Add to deck">＋</button>
+      <div class="meta">
+        <div class="nm">${card.name}</div>
+        <div class="ty">${(card.type_line||"").split("//")[0].trim()}</div>
+      </div>`;
+    // Click image/body: smart-add (sets commander if none + eligible)
+    div.addEventListener("click", (ev) => {
+      if (ev.target.classList.contains("add")) return;
+      smartAdd(card);
+    });
+    div.querySelector(".add").addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      addCard(card);
+    });
+    $results.appendChild(div);
+  }
+}
+
+// ---------- Add / remove ----------
+function smartAdd(card) {
+  if (!state.commander && canBeCommander(card)) {
+    setCommander(card);
+    return;
+  }
+  addCard(card);
+}
+
+function setCommander(card) {
+  state.commander = card;
+  // remove from main list if present
+  state.cards = state.cards.filter(c => c.name !== card.name);
+  toast(`${card.name} set as commander`);
+  render();
+}
+
+function addCard(card) {
+  // Basic lands are exempt from singleton — any number allowed.
+  if (!isBasic(card) && inDeck(card.name)) { toast(`${card.name} is already in the deck`); return; }
+  if (state.commander && !withinIdentity(card)) {
+    toast(`${card.name} is outside your commander's color identity`);
+    return;
+  }
+  if (totalCount() >= 100) { toast("Deck is full (100 cards)"); return; }
+  state.cards.push(card);
+  toast(`Added ${card.name}`);
+  render();
+}
+
+function removeCard(name) {
+  if (state.commander && state.commander.name === name) {
+    state.commander = null;
+  } else {
+    // Remove a single copy (matters for basic lands with multiples).
+    const idx = state.cards.findIndex(c => c.name === name);
+    if (idx >= 0) state.cards.splice(idx, 1);
+  }
+  render();
+}
+
+function promoteToCommander(name) {
+  const card = state.cards.find(c => c.name === name);
+  if (!card) return;
+  if (!canBeCommander(card)) { toast("That card can't be a commander"); return; }
+  // demote old commander into the 99 if it exists
+  const old = state.commander;
+  setCommander(card);
+  if (old) state.cards.unshift(old);
+  render();
+}
+
+function totalCount() { return (state.commander ? 1 : 0) + state.cards.length; }
+
+// ---------- Render deck ----------
+function render() {
+  // commander bar
+  const bar = el("commanderBar");
+  if (state.commander) {
+    const pips = colorIdentity(state.commander).map(c => `<span class="pip ${c}">${PIP[c]}</span>`).join("") || `<span class="pip C">C</span>`;
+    bar.innerHTML = `<span>Commander:</span> <b>${state.commander.name}</b> ${pips}`;
+  } else {
+    bar.innerHTML = `<span>No commander set</span>`;
+  }
+
+  el("deckCount").textContent = totalCount();
+
+  // stats
+  renderStats();
+
+  // list grouped by type
+  const $list = el("deckList");
+  const $empty = el("deckEmpty");
+  $list.innerHTML = "";
+  if (totalCount() === 0) { $empty.style.display = "block"; return; }
+  $empty.style.display = "none";
+
+  const groups = {};
+  if (state.commander) groups["Commander"] = [state.commander];
+  for (const c of state.cards) {
+    const t = primaryType(c);
+    (groups[t] = groups[t] || []).push(c);
+  }
+  const order = ["Commander","Creature","Planeswalker","Instant","Sorcery","Artifact","Enchantment","Battle","Land","Other"];
+  for (const g of order) {
+    if (!groups[g]) continue;
+    const title = document.createElement("div");
+    title.className = "group-title";
+    title.textContent = `${g} (${groups[g].length})`;
+    $list.appendChild(title);
+    // Collapse duplicates (basic lands) into one row with a quantity.
+    const seen = new Map();
+    for (const c of groups[g]) {
+      const e = seen.get(c.name);
+      if (e) e.qty++; else seen.set(c.name, { card: c, qty: 1 });
+    }
+    const rows = [...seen.values()].sort((a,b) => cmcOf(a.card)-cmcOf(b.card) || a.card.name.localeCompare(b.card.name));
+    for (const { card: c, qty } of rows) {
+      const isCmd = state.commander && state.commander.name === c.name;
+      const row = document.createElement("div");
+      row.className = "deckitem" + (isCmd ? " iscmd" : "");
+      row.innerHTML = `
+        <div class="cmc">${cmcOf(c)}</div>
+        <div class="dn">${qty > 1 ? `<b>${qty}×</b> ` : ''}${c.name} ${isCmd ? '<span class="as-cmd">★ commander</span>' : ''}</div>
+        <div class="acts">
+          ${!isCmd && canBeCommander(c) ? `<button class="ghost tiny prom">⌁ cmdr</button>` : ``}
+          <button class="ghost tiny rem">✕</button>
+        </div>`;
+      row.querySelector(".rem").addEventListener("click", () => removeCard(c.name));
+      const prom = row.querySelector(".prom");
+      if (prom) prom.addEventListener("click", () => promoteToCommander(c.name));
+      $list.appendChild(row);
+    }
+  }
+}
+
+function renderStats() {
+  const strip = el("statStrip");
+  const all = state.commander ? [state.commander, ...state.cards] : [...state.cards];
+  if (!all.length) { strip.innerHTML = ""; return; }
+  const nonland = all.filter(c => primaryType(c) !== "Land");
+  const lands = all.length - nonland.length;
+  const avg = nonland.length ? (nonland.reduce((s,c)=>s+cmcOf(c),0)/nonland.length) : 0;
+
+  // color identity breakdown across deck
+  const colorCount = { W:0,U:0,B:0,R:0,G:0 };
+  for (const c of all) for (const col of colorIdentity(c)) if (colorCount[col]!=null) colorCount[col]++;
+  const pips = Object.entries(colorCount).filter(([,n])=>n>0)
+    .map(([c,n]) => `<span class="pip ${c}">${PIP[c]}</span>${n}`).join(" ");
+
+  // mana curve buckets 0..7+
+  const buckets = [0,0,0,0,0,0,0,0];
+  for (const c of nonland) {
+    const v = Math.min(7, Math.round(cmcOf(c)));
+    buckets[v]++;
+  }
+  const max = Math.max(1, ...buckets);
+  const curve = `<div style="flex:1;min-width:160px">
+    <div class="curve">${buckets.map((n,i)=>`<div class="bar" style="height:${(n/max)*100}%"><span>${n||""}</span></div>`).join("")}</div>
+    <div class="curve" style="height:auto;margin-top:2px">${buckets.map((n,i)=>`<div class="lbl">${i===7?'7+':i}</div>`).join("")}</div>
+  </div>`;
+
+  strip.innerHTML = `
+    <div>Lands <b>${lands}</b></div>
+    <div>Nonland <b>${nonland.length}</b></div>
+    <div>Avg CMC <b>${avg.toFixed(2)}</b></div>
+    <div>Identity ${pips || "<b>—</b>"}</div>
+    ${curve}`;
+}
+
+// ---------- Analysis engine ----------
+function deckCards() { return state.commander ? [state.commander, ...state.cards] : [...state.cards]; }
+function oracleText(card) {
+  let t = card.oracle_text || "";
+  if (card.card_faces) t += " " + card.card_faces.map(f => f.oracle_text || "").join(" ");
+  return t.toLowerCase();
+}
+function isLandCard(card) { return (card.type_line || "").includes("Land"); }
+
+// Classify a card into functional roles by reading its oracle text.
+function classify(card) {
+  const t = oracleText(card);
+  const land = isLandCard(card);
+  const roles = new Set();
+
+  const searchLand = /search your library for .{0,60}?(\bland\b|plains|island|swamp|mountain|forest)/.test(t);
+  const searchNonland = /search your library for [^.]*?\b(card|creature|artifact|enchantment|planeswalker|instant|sorcery|permanent)\b/.test(t);
+
+  if (!land) {
+    const producesMana =
+      /\{t\}:[^.]*add \{/.test(t) ||
+      /add \{[wubrgcx0-9\/]+\}/.test(t) ||
+      /add (one|two|three|four|five|six|that much|x) (mana|more mana)/.test(t) ||
+      /add .*mana of any (one )?color/.test(t);
+    const landRamp =
+      /(put|search)[^.]*(\bland\b|plains|island|swamp|mountain|forest)[^.]*(onto the battlefield|battlefield)/.test(t) ||
+      /play an additional land/.test(t);
+    if (producesMana || landRamp) roles.add("ramp");
+  }
+  if (/draw (a card|\w+ cards|cards)/.test(t) || /\binvestigate\b/.test(t) || /draws? (a card|\w+ cards)/.test(t)) roles.add("draw");
+
+  // Sweepers (check before spot removal)
+  if (/destroy all|exile all|destroy each|return all|sacrifices? all|each player sacrifices|deals \d+ damage to each (creature|player|opponent)|all creatures get [-−]|each creature gets [-−]/.test(t)) {
+    roles.add("wipe");
+  } else if (
+    /(destroy|exile) target/.test(t) ||
+    /deals \d+ damage to (target|any target)/.test(t) ||
+    /return target [^.]*to (its|their) owner'?s? hand/.test(t) ||
+    /fights? (target|another)/.test(t) ||
+    /target creature gets [-−]/.test(t)
+  ) { roles.add("removal"); }
+
+  if (/counter target/.test(t)) roles.add("interaction");
+  if (searchNonland && !searchLand && !land) roles.add("tutor");
+
+  return { roles, land };
+}
+
+function roleCounts() {
+  const c = { ramp: 0, draw: 0, removal: 0, wipe: 0, tutor: 0, interaction: 0, land: 0 };
+  for (const card of deckCards()) {
+    const { roles, land } = classify(card);
+    if (land) c.land++;
+    for (const r of roles) c[r]++;
+  }
+  return c;
+}
+function cardsWithRole(role) {
+  return deckCards().filter(c => classify(c).roles.has(role)).map(c => c.name);
+}
+
+// Frank Karsten's Commander land formula.
+function karstenLands() {
+  const nonland = deckCards().filter(c => !isLandCard(c));
+  if (!nonland.length) return { rec: 38, avg: 0, cheap: 0 };
+  const avg = nonland.reduce((s, c) => s + cmcOf(c), 0) / nonland.length;
+  let cheap = 0;
+  for (const c of nonland) {
+    if (cmcOf(c) <= 2) { const { roles } = classify(c); if (roles.has("ramp") || roles.has("draw")) cheap++; }
+  }
+  let rec = 31.42 + 3.13 * avg - 0.28 * cheap;
+  rec = Math.max(33, Math.min(42, Math.round(rec)));
+  return { rec, avg, cheap };
+}
+
+function speedRead() {
+  const all = deckCards();
+  const nonland = all.filter(c => !isLandCard(c));
+  const ramp2 = all.filter(c => !isLandCard(c) && cmcOf(c) <= 2 && classify(c).roles.has("ramp")).length;
+  const earlyPlays = nonland.filter(c => cmcOf(c) <= 2).length;
+  const avg = nonland.length ? nonland.reduce((s, c) => s + cmcOf(c), 0) / nonland.length : 0;
+  const cmdMV = state.commander ? cmcOf(state.commander) : null;
+  const base = cmdMV != null ? Math.max(2, cmdMV) : Math.ceil(avg) + 1;
+  const bonus = Math.min(2, ramp2 * 0.4);
+  const turn = Math.max(2, Math.round(base - bonus));
+  return { turn, ramp2, earlyPlays, avg, cmdMV };
+}
+
+const THEMES = [
+  { key: "+1/+1 counters", re: /\+1\/\+1 counter/ },
+  { key: "Tokens", re: /create [^.]*\btoken/ },
+  { key: "Sacrifice", re: /sacrifice (a|an|another|two|three|\d+|that)/ },
+  { key: "Graveyard / recursion", re: /(return|cast|play)[^.]*from (your|a) graveyard|to your graveyard/ },
+  { key: "Lifegain", re: /gain \d* ?life|gains \d+ life|whenever you gain life/ },
+  { key: "Mill", re: /mills? \w+|put .* into (your|their|a) graveyard from/ },
+  { key: "Proliferate", re: /proliferate/ },
+  { key: "Lands matter", re: /landfall|whenever a land enters|play an additional land/ },
+  { key: "Spells matter", re: /whenever you cast (an instant|a sorcery|your (first|second)|an? noncreature)/ },
+  { key: "Treasure", re: /treasure token/ },
+  { key: "Draw-engine payoff", re: /whenever you draw|draw an additional card|no maximum hand size/ },
+  { key: "Voltron / Auras / Equipment", re: /\bequip\b|enchant creature|attach/ },
+  { key: "Aristocrats (death triggers)", re: /whenever (a creature|another creature) (you control )?dies|whenever .* dies/ },
+  { key: "Flying", re: /\bflying\b/ },
+  { key: "Card theft / steal", re: /gain control of target|exile the top card of .* library and (you )?may/ },
+];
+
+function detectThemes() {
+  const all = deckCards();
+  const out = [];
+  for (const th of THEMES) {
+    const matches = all.filter(c => th.re.test(oracleText(c)));
+    if (matches.length >= 3) out.push({ key: th.key, count: matches.length, ex: matches.slice(0, 3).map(c => c.name) });
+  }
+  return out.sort((a, b) => b.count - a.count);
+}
+
+function detectTribes() {
+  const counts = {};
+  const examples = {};
+  for (const card of deckCards()) {
+    const tl = card.type_line || "";
+    if (!tl.includes("Creature")) continue;
+    for (const part of tl.split("//")) {
+      const after = part.split("—")[1];
+      if (!after) continue;
+      for (const sub of after.trim().split(/\s+/)) {
+        if (!sub) continue;
+        counts[sub] = (counts[sub] || 0) + 1;
+        (examples[sub] = examples[sub] || []).push(card.name);
+      }
+    }
+  }
+  return Object.entries(counts)
+    .filter(([, n]) => n >= 4)
+    .sort((a, b) => b[1] - a[1])
+    .map(([t, n]) => ({ tribe: t, count: n, ex: examples[t].slice(0, 3) }));
+}
+
+const TEMPLATE = [
+  { key: "ramp", label: "Ramp", low: 8, target: 10, blurb: "mana rocks, dorks, land ramp" },
+  { key: "draw", label: "Card draw", low: 8, target: 10, blurb: "refill your hand" },
+  { key: "removal", label: "Spot removal", low: 6, target: 10, blurb: "answer single threats" },
+  { key: "wipe", label: "Board wipes", low: 2, target: 4, blurb: "reset the board" },
+  { key: "interaction", label: "Counterspells", low: 0, target: 0, blurb: "optional", optional: true },
+  { key: "tutor", label: "Tutors", low: 0, target: 0, blurb: "optional consistency", optional: true },
+];
+
+function renderAnalysis() {
+  const body = el("analysisBody");
+  const total = totalCount();
+  if (total < 5) {
+    body.innerHTML = `<div class="callout">Add a commander and a handful of cards first — the calculator needs a deck to crunch. It works best on a full or near-full 100-card list, but it'll give directional reads at any size.</div>`;
+    return;
+  }
+
+  const rc = roleCounts();
+  const k = karstenLands();
+  const sp = speedRead();
+  const themes = detectThemes();
+  const tribes = detectTribes();
+  const nonlandCount = total - rc.land;
+  const landDelta = rc.land - k.rec;
+
+  // Land advice
+  let landAdvice, landClass;
+  if (Math.abs(landDelta) <= 1) { landAdvice = `On target — ${rc.land} lands is right for this curve.`; landClass = "advice"; }
+  else if (landDelta < 0) { landAdvice = `Add ~${-landDelta} more land${-landDelta>1?"s":""} (or more cheap ramp) — you're light for an avg MV of ${k.avg.toFixed(2)}.`; landClass = "advice warn"; }
+  else { landAdvice = `You could cut ~${landDelta} land${landDelta>1?"s":""} for spells — this curve doesn't need ${rc.land}.`; landClass = "advice warn"; }
+
+  const fillState = (cur, low, target) => cur < low ? "under" : (target && cur > target + 2 ? "over" : "ok");
+  const roleHTML = TEMPLATE.map(r => {
+    const cur = rc[r.key] || 0;
+    const ref = r.target || Math.max(low_or(r), cur, 1);
+    const pct = Math.min(100, Math.round((cur / (r.target || Math.max(cur, 4))) * 100));
+    const st = r.optional ? (cur > 0 ? "ok" : "ok") : fillState(cur, r.low, r.target);
+    let adv = "";
+    if (!r.optional) {
+      if (cur < r.low) adv = `<div class="advice warn">Below the usual ${r.low}–${r.target} — consider +${r.low - cur}.</div>`;
+      else if (cur <= r.target + 2) adv = `<div class="advice">In the healthy range.</div>`;
+      else adv = `<div class="advice">Well stocked (typical is ~${r.target}).</div>`;
+    } else {
+      adv = `<div class="advice">${cur} found — optional, include to taste.</div>`;
+    }
+    const tgtTxt = r.optional ? "" : `<span class="v">target <b>${r.target}</b></span>`;
+    return `<div class="rolebar">
+      <div class="top"><span>${r.label} <span style="color:var(--muted);font-size:11px">· ${r.blurb}</span></span>
+        <span class="v"><b>${cur}</b> ${tgtTxt}</span></div>
+      <div class="track"><div class="fill ${st}" style="width:${pct}%"></div></div>
+      ${adv}</div>`;
+  }).join("");
+
+  const themeHTML = themes.length
+    ? `<div class="chips">${themes.map(t => `<div class="chip"><b>${t.key}</b> ×${t.count}<span class="ex">${t.ex.join(", ")}</span></div>`).join("")}</div>`
+    : `<div class="advice">No strong mechanical theme detected yet (need 3+ cards sharing a pattern).</div>`;
+
+  const tribeHTML = tribes.length
+    ? `<div class="chips">${tribes.map(t => `<div class="chip"><b>${t.tribe}</b> ×${t.count}<span class="ex">${t.ex.join(", ")}</span></div>`).join("")}</div>`
+    : `<div class="advice">No tribal cluster of 4+ creatures sharing a type.</div>`;
+
+  body.innerHTML = `
+    <div class="a-section">
+      <h4>Overview</h4>
+      <div class="bigstat">
+        <div class="b"><div class="n">${total}<small>/100</small></div><div class="l">Cards</div></div>
+        <div class="b"><div class="n">${rc.land}</div><div class="l">Lands</div></div>
+        <div class="b"><div class="n">${k.avg.toFixed(2)}</div><div class="l">Avg MV (nonland)</div></div>
+        <div class="b"><div class="n">≈ T${sp.turn}</div><div class="l">Comes online</div></div>
+      </div>
+    </div>
+
+    <div class="a-section">
+      <h4>Land count — Karsten formula</h4>
+      <div class="callout">
+        Recommended: <b>${k.rec} lands</b> &nbsp;·&nbsp; you have <b>${rc.land}</b>.<br/>
+        <div class="${landClass}" style="margin-top:6px">${landAdvice}</div>
+        <div class="muted-note">Formula: 31.42 + 3.13 × avg MV − 0.28 × cheap ramp/draw. You have ${k.cheap} cheap (MV≤2) ramp/draw piece${k.cheap===1?"":"s"} pulling the number down.</div>
+      </div>
+    </div>
+
+    <div class="a-section">
+      <h4>Role coverage vs. the standard template</h4>
+      ${roleHTML}
+      <div class="muted-note">Roles are inferred from oracle text, so counts are approximate — a card can fill more than one role.</div>
+    </div>
+
+    <div class="a-section">
+      <h4>Speed &amp; playability</h4>
+      <div class="callout">
+        This deck likely <b>starts doing its thing around turn ${sp.turn}</b>.${sp.cmdMV!=null?` Your ${sp.cmdMV}-MV commander lands earlier with ramp.`:""}<br/>
+        <span class="v" style="color:var(--muted);font-size:12.5px">${sp.earlyPlays} early play${sp.earlyPlays===1?"":"s"} at MV ≤ 2 · ${sp.ramp2} two-mana-or-less ramp piece${sp.ramp2===1?"":"s"}.</span>
+        <div class="advice ${sp.earlyPlays < 8 ? "warn":""}" style="margin-top:6px">
+          ${sp.earlyPlays < 8 ? "Curve is a touch top-heavy — a few more cheap plays/ramp will smooth your early turns." : "Healthy early game — you'll have things to do on turns 1–3."}
+        </div>
+      </div>
+    </div>
+
+    <div class="a-section">
+      <h4>Mechanical synergies</h4>
+      ${themeHTML}
+    </div>
+
+    <div class="a-section">
+      <h4>Tribal synergies</h4>
+      ${tribeHTML}
+    </div>`;
+}
+function low_or(r) { return r.low || 1; }
+
+function openAnalysis() { renderAnalysis(); el("analysisBg").classList.add("show"); }
+function closeAnalysis() { el("analysisBg").classList.remove("show"); }
+
+// ---------- Export / Import ----------
+function buildDecklist() {
+  let out = "";
+  if (state.commander) out += `1 ${state.commander.name}\n\n`;
+  const groups = {};
+  for (const c of state.cards) (groups[primaryType(c)] = groups[primaryType(c)] || []).push(c);
+  const order = ["Creature","Planeswalker","Instant","Sorcery","Artifact","Enchantment","Battle","Land","Other"];
+  for (const g of order) {
+    if (!groups[g]) continue;
+    const qty = new Map();
+    for (const c of groups[g]) qty.set(c.name, (qty.get(c.name) || 0) + 1);
+    for (const name of [...qty.keys()].sort((a,b)=>a.localeCompare(b))) out += `${qty.get(name)} ${name}\n`;
+  }
+  return out.trim();
+}
+
+function openModal(mode) {
+  const bg = el("modalBg");
+  if (mode === "export") {
+    el("modalTitle").textContent = "Export deck";
+    el("modalText").value = buildDecklist();
+    el("modalText").readOnly = true;
+    el("modalPrimary").textContent = "Copy";
+    el("modalPrimary").style.display = "inline-block";
+    el("modalPrimary").onclick = () => {
+      navigator.clipboard.writeText(el("modalText").value).then(()=>toast("Copied to clipboard"));
+    };
+  } else {
+    el("modalTitle").textContent = "Import deck (one card per line, e.g. “1 Sol Ring”)";
+    el("modalText").value = "";
+    el("modalText").readOnly = false;
+    el("modalPrimary").textContent = "Import";
+    el("modalPrimary").style.display = "inline-block";
+    el("modalPrimary").onclick = doImport;
+  }
+  bg.classList.add("show");
+}
+function closeModal() { el("modalBg").classList.remove("show"); }
+
+async function doImport() {
+  const lines = el("modalText").value.split("\n").map(l=>l.trim()).filter(Boolean);
+  if (!lines.length) { closeModal(); return; }
+  // Parse "3 Forest" / "1x Sol Ring" into {qty, name}; sum quantities per name.
+  const qtyByLower = new Map();
+  for (const line of lines) {
+    const m = line.match(/^(\d+)\s*x?\s+(.*)$/i);
+    const qty = m ? parseInt(m[1], 10) : 1;
+    const name = (m ? m[2] : line).replace(/\s*\(.*$/, "").trim();
+    if (!name) continue;
+    qtyByLower.set(name.toLowerCase(), (qtyByLower.get(name.toLowerCase()) || 0) + qty);
+  }
+  const names = [...qtyByLower.keys()];
+  closeModal();
+  toast(`Importing ${names.length} unique cards…`);
+  // Scryfall collection endpoint: up to 75 identifiers per request
+  const found = [];
+  for (let i = 0; i < names.length; i += 75) {
+    const chunk = names.slice(i, i+75).map(n => ({ name: n }));
+    try {
+      const res = await fetch(`${SCRYFALL}/cards/collection`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifiers: chunk }),
+      });
+      const data = await res.json();
+      found.push(...(data.data || []));
+    } catch (e) { /* skip chunk */ }
+  }
+  if (!found.length) { toast("No matching cards found"); return; }
+  state.cards = [];
+  state.commander = state.commander || null;
+  let totalAdded = 0;
+  for (const c of found) {
+    if (!state.commander && canBeCommander(c)) { state.commander = c; totalAdded++; continue; }
+    // Basic lands keep their quantity; everything else is singleton.
+    const qty = isBasic(c) ? (qtyByLower.get(c.name.toLowerCase()) || 1) : 1;
+    for (let i = 0; i < qty && totalCount() < 100; i++) { state.cards.push(c); totalAdded++; }
+  }
+  toast(`Imported ${totalAdded} cards`);
+  render();
+}
+
+// ---------- Persistence ----------
+function save() {
+  try {
+    localStorage.setItem("cmdr-deck", JSON.stringify({
+      commander: state.commander, cards: state.cards,
+    }));
+  } catch (e) {}
+}
+function load() {
+  try {
+    const raw = localStorage.getItem("cmdr-deck");
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    state.commander = data.commander || null;
+    state.cards = data.cards || [];
+  } catch (e) {}
+}
+// wrap render to auto-save
+const _render = render;
+render = function() { _render(); save(); };
+
+// ---------- Events ----------
+el("searchBtn").addEventListener("click", doSearch);
+el("q").addEventListener("keydown", (e) => { if (e.key === "Enter") doSearch(); });
+el("exportBtn").addEventListener("click", () => openModal("export"));
+el("importBtn").addEventListener("click", () => openModal("import"));
+el("clearBtn").addEventListener("click", () => {
+  if (confirm("Clear the entire deck?")) { state.commander = null; state.cards = []; render(); }
+});
+el("modalCancel").addEventListener("click", closeModal);
+el("modalBg").addEventListener("click", (e) => { if (e.target === el("modalBg")) closeModal(); });
+el("analyzeBtn").addEventListener("click", openAnalysis);
+el("analysisClose").addEventListener("click", closeAnalysis);
+el("analysisBg").addEventListener("click", (e) => { if (e.target === el("analysisBg")) closeAnalysis(); });
+
+// ---------- Init ----------
+load();
+render();
+
+// Deep-link: manifest shortcut opens the analyzer.
+if (location.hash === "#analyze") setTimeout(openAnalysis, 200);
+
+// ---------- PWA: install prompt + service worker ----------
+let deferredPrompt = null;
+const installBtn = el("installBtn");
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  installBtn.style.display = "inline-block";
+});
+installBtn.addEventListener("click", async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  installBtn.style.display = "none";
+});
+window.addEventListener("appinstalled", () => {
+  installBtn.style.display = "none";
+  toast("Installed — find it on your home screen");
+});
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("service-worker.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
