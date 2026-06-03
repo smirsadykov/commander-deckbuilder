@@ -327,6 +327,26 @@
   .cmd-grid .cdmg:hover { border-color: var(--danger); }
   .cmd-grid .cdmg b { color: var(--text); }
 
+  /* Account menu */
+  .account-wrap { position: relative; }
+  .account-menu { position: absolute; right: 0; top: 36px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; min-width: 200px; padding: 6px; z-index: 40; box-shadow: 0 12px 30px rgba(0,0,0,.5); }
+  .account-menu .am-email { padding: 8px 10px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--border); margin-bottom: 4px; word-break: break-all; }
+  .account-menu button { display: block; width: 100%; text-align: left; background: transparent; color: var(--text); border: none; padding: 9px 10px; border-radius: 7px; font-size: 13px; cursor: pointer; font-weight: 500; }
+  .account-menu button:hover { background: var(--panel-2); }
+  .account-menu button.danger { color: var(--danger); }
+
+  /* Auth modal */
+  .modal.auth { width: min(420px, 94vw); }
+  .auth-body { padding: 18px; }
+  .auth-tabs { display: flex; gap: 4px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; padding: 3px; margin-bottom: 16px; }
+  .auth-tab { flex: 1; background: transparent; color: var(--muted); border: none; padding: 9px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .auth-tab.active { background: var(--accent-2); color: #0c0f16; }
+  .auth-field { display: block; font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  .auth-field input { width: 100%; margin-top: 5px; background: var(--panel-2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 11px 12px; font-size: 14px; outline: none; }
+  .auth-field input:focus { border-color: var(--accent-2); }
+  .auth-error { color: var(--danger); font-size: 13px; min-height: 18px; margin-bottom: 6px; }
+  .auth-note { font-size: 11.5px; color: var(--muted); line-height: 1.5; background: var(--panel-2); border-radius: 8px; padding: 10px; }
+
   .toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
     background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
@@ -352,7 +372,12 @@
   <div class="commander-bar" id="commanderBar">
     <span>No commander set</span>
   </div>
+  <div class="account-wrap">
+    <button class="ghost tiny" id="accountBtn">👤 Sign in</button>
+    <div class="account-menu" id="accountMenu" style="display:none"></div>
+  </div>
 </header>
+<input type="file" id="restoreFile" accept="application/json,.json" style="display:none" />
 
 <main id="buildView">
   <!-- SEARCH -->
@@ -521,6 +546,31 @@
   </div>
 </div>
 
+<!-- Auth modal -->
+<div class="modal-bg" id="authBg">
+  <div class="modal auth">
+    <h3 id="authTitle">Sign in</h3>
+    <div class="auth-body">
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-mode="signin">Sign in</button>
+        <button class="auth-tab" data-mode="signup">Create account</button>
+      </div>
+      <label class="auth-field">Email
+        <input id="authEmail" type="email" autocomplete="username" placeholder="you@example.com" />
+      </label>
+      <label class="auth-field">Password
+        <input id="authPass" type="password" autocomplete="current-password" placeholder="••••••••" />
+      </label>
+      <div class="auth-error" id="authError"></div>
+      <div class="auth-note" id="authNote">Accounts are stored locally on this device. Use <b>Backup</b> to move data to another device.</div>
+    </div>
+    <div class="modal-actions">
+      <button class="ghost" id="authGuest">Continue as guest</button>
+      <button id="authSubmit">Sign in</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -536,6 +586,11 @@ let decks = [];         // [{ id, name, commander, cards }]
 let activeId = null;
 let uidCounter = 1;
 function uid() { return "d" + (uidCounter++) + "_" + (decks.length + 1); }
+
+// Local account system (no backend): accounts live in localStorage, passwords
+// are PBKDF2-hashed (never stored in plaintext). currentKey selects which
+// "cmdr-data:<key>" namespace is active ("__guest__" when signed out).
+const auth = { currentKey: "__guest__", email: null };
 
 const el = (id) => document.getElementById(id);
 const $results = el("results"), $searchState = el("searchState");
@@ -1212,26 +1267,42 @@ function syncStateToActive() {
   const d = activeDeck();
   if (d) { d.commander = state.commander; d.cards = state.cards; }
 }
+// Per-account data is namespaced under "cmdr-data:<accountKey>".
+const DATA_PREFIX = "cmdr-data:";
+function dataKey() { return DATA_PREFIX + (auth.currentKey || "__guest__"); }
+
 function save() {
   try {
     syncStateToActive();
-    localStorage.setItem("cmdr-decks", JSON.stringify({ decks, activeId, uidCounter }));
+    localStorage.setItem(dataKey(), JSON.stringify({ decks, activeId, uidCounter }));
   } catch (e) {}
 }
 function load() {
   try {
-    const raw = localStorage.getItem("cmdr-decks");
+    // One-time migration: legacy unscoped keys -> the guest account.
+    if (!localStorage.getItem(DATA_PREFIX + "__guest__")) {
+      const legacy = localStorage.getItem("cmdr-decks");
+      if (legacy) { localStorage.setItem(DATA_PREFIX + "__guest__", legacy); localStorage.removeItem("cmdr-decks"); }
+      else {
+        const old = localStorage.getItem("cmdr-deck");
+        if (old) {
+          const od = JSON.parse(old);
+          localStorage.setItem(DATA_PREFIX + "__guest__", JSON.stringify({
+            decks: [{ id: "d1_1", name: "My Deck", commander: od?.commander || null, cards: od?.cards || [] }],
+            activeId: "d1_1", uidCounter: 2
+          }));
+        }
+        localStorage.removeItem("cmdr-deck");
+      }
+    }
+    const raw = localStorage.getItem(dataKey());
     if (raw) {
       const data = JSON.parse(raw);
       decks = data.decks || [];
       activeId = data.activeId || (decks[0] && decks[0].id) || null;
       uidCounter = data.uidCounter || decks.length + 1;
     } else {
-      // Migrate the old single-deck key if present.
-      const old = localStorage.getItem("cmdr-deck");
-      const od = old ? JSON.parse(old) : null;
-      decks = [{ id: uid(), name: "My Deck", commander: od?.commander || null, cards: od?.cards || [] }];
-      activeId = decks[0].id;
+      decks = []; activeId = null; uidCounter = 1;
     }
     if (!decks.length) { decks = [{ id: uid(), name: "My Deck", commander: null, cards: [] }]; activeId = decks[0].id; }
     const d = activeDeck() || decks[0];
@@ -1299,6 +1370,145 @@ function deleteDeck() {
 // wrap render to auto-save + refresh the switcher
 const _render = render;
 render = function() { _render(); renderDeckSwitcher(); save(); };
+
+// ---------- Local accounts ----------
+const ACC_KEY = "cmdr-accounts";   // { currentUser, users: { email: {salt, hash, created} } }
+function loadAccounts() {
+  try { return JSON.parse(localStorage.getItem(ACC_KEY)) || { currentUser: null, users: {} }; }
+  catch (e) { return { currentUser: null, users: {} }; }
+}
+function saveAccounts(a) { try { localStorage.setItem(ACC_KEY, JSON.stringify(a)); } catch (e) {} }
+function randHex(n) { const b = new Uint8Array(n); crypto.getRandomValues(b); return [...b].map(x => x.toString(16).padStart(2, "0")).join(""); }
+async function hashPassword(pw, saltHex) {
+  const enc = new TextEncoder();
+  const salt = Uint8Array.from(saltHex.match(/.{2}/g).map(h => parseInt(h, 16)));
+  const km = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 120000, hash: "SHA-256" }, km, 256);
+  return [...new Uint8Array(bits)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+const normEmail = (e) => (e || "").trim().toLowerCase();
+
+async function signUp(email, pw) {
+  email = normEmail(email);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error("Enter a valid email address.");
+  if (pw.length < 6) throw new Error("Password must be at least 6 characters.");
+  const a = loadAccounts();
+  if (a.users[email]) throw new Error("That email is already registered — try signing in.");
+  const salt = randHex(16);
+  a.users[email] = { salt, hash: await hashPassword(pw, salt), created: Date.now() };
+  a.currentUser = email; saveAccounts(a);
+  // Adopt current guest data if this account has none yet.
+  const newKey = DATA_PREFIX + email;
+  if (!localStorage.getItem(newKey)) {
+    const guest = localStorage.getItem(DATA_PREFIX + "__guest__");
+    if (guest) localStorage.setItem(newKey, guest);
+  }
+  enterAccount(email);
+}
+async function signIn(email, pw) {
+  email = normEmail(email);
+  const a = loadAccounts();
+  const u = a.users[email];
+  if (!u) throw new Error("No account with that email. Create one first.");
+  if (await hashPassword(pw, u.salt) !== u.hash) throw new Error("Incorrect password.");
+  a.currentUser = email; saveAccounts(a);
+  enterAccount(email);
+}
+function enterAccount(email) {
+  auth.email = email || null;
+  auth.currentKey = email || "__guest__";
+  load(); render(); renderAccountUI(); closeAuth();
+  toast(email ? `Signed in as ${email}` : "Using guest mode");
+}
+function signOut() {
+  const a = loadAccounts(); a.currentUser = null; saveAccounts(a);
+  enterAccount(null);
+  toast("Signed out");
+}
+
+function backupData() {
+  const payload = {
+    app: "commander-deckbuilder", version: 1, exportedAt: new Date().toISOString(),
+    account: auth.email || "guest", data: JSON.parse(localStorage.getItem(dataKey()) || "{}")
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = `commander-decks-${(auth.email || "guest").replace(/[^a-z0-9]/gi, "_")}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  toast("Backup downloaded");
+}
+function restoreData(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const payload = JSON.parse(reader.result);
+      const data = payload.data || payload;
+      if (!data.decks || !Array.isArray(data.decks)) throw new Error("bad");
+      if (!confirm(`Restore ${data.decks.length} deck(s) into this account? They'll be added to your existing decks.`)) return;
+      for (const d of data.decks) decks.push({ id: uid(), name: d.name || "Imported", commander: d.commander || null, cards: d.cards || [] });
+      activeId = decks[decks.length - 1].id;
+      loadActiveIntoState(); render();
+      toast(`Restored ${data.decks.length} deck(s)`);
+    } catch (e) { toast("Couldn't read that backup file"); }
+  };
+  reader.readAsText(file);
+}
+
+// Account UI
+let authMode = "signin";
+function openAuth(mode) {
+  setAuthMode(mode || "signin");
+  el("authEmail").value = ""; el("authPass").value = ""; el("authError").textContent = "";
+  el("authBg").classList.add("show");
+  el("accountMenu").style.display = "none";
+  setTimeout(() => el("authEmail").focus(), 50);
+}
+function closeAuth() { el("authBg").classList.remove("show"); }
+function setAuthMode(mode) {
+  authMode = mode;
+  document.querySelectorAll(".auth-tab").forEach(t => t.classList.toggle("active", t.dataset.mode === mode));
+  el("authTitle").textContent = mode === "signup" ? "Create account" : "Sign in";
+  el("authSubmit").textContent = mode === "signup" ? "Create account" : "Sign in";
+  el("authPass").autocomplete = mode === "signup" ? "new-password" : "current-password";
+  el("authError").textContent = "";
+}
+async function submitAuth() {
+  const email = el("authEmail").value, pw = el("authPass").value;
+  el("authError").textContent = "";
+  el("authSubmit").disabled = true;
+  try {
+    if (authMode === "signup") await signUp(email, pw);
+    else await signIn(email, pw);
+  } catch (e) { el("authError").textContent = e.message || "Something went wrong."; }
+  finally { el("authSubmit").disabled = false; }
+}
+function renderAccountUI() {
+  const btn = el("accountBtn");
+  if (auth.email) { btn.textContent = "👤 " + auth.email.split("@")[0]; btn.title = auth.email; }
+  else { btn.textContent = "👤 Sign in"; btn.title = "Guest mode — sign in to save decks under an account"; }
+}
+function toggleAccountMenu() {
+  const m = el("accountMenu");
+  if (m.style.display === "block") { m.style.display = "none"; return; }
+  const signedIn = !!auth.email;
+  m.innerHTML =
+    (signedIn ? `<div class="am-email">Signed in as<br><b>${escapeHtml(auth.email)}</b></div>` : `<div class="am-email">Guest mode (not signed in)</div>`) +
+    (signedIn ? `` : `<button data-act="signin">Sign in</button><button data-act="signup">Create account</button>`) +
+    `<button data-act="backup">⤓ Backup my decks</button>` +
+    `<button data-act="restore">⤒ Restore from file</button>` +
+    (signedIn ? `<button data-act="switch">Switch account</button><button data-act="signout" class="danger">Sign out</button>` : ``);
+  m.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    const act = b.dataset.act; m.style.display = "none";
+    if (act === "signin") openAuth("signin");
+    else if (act === "signup") openAuth("signup");
+    else if (act === "backup") backupData();
+    else if (act === "restore") el("restoreFile").click();
+    else if (act === "switch") openAuth("signin");
+    else if (act === "signout") signOut();
+  }));
+  m.style.display = "block";
+}
 
 // ---------- View switching ----------
 function setView(view) {
@@ -1536,14 +1746,31 @@ el("lifeReset").addEventListener("click", () => { buildLife(); renderLife(); toa
 el("lifeDie").addEventListener("click", () => toast("🎲 d20 → " + (1 + Math.floor(Math.random() * 20))));
 el("lifeCoin").addEventListener("click", () => toast("🪙 " + (Math.random() < 0.5 ? "Heads" : "Tails")));
 
+// Accounts
+el("accountBtn").addEventListener("click", (e) => { e.stopPropagation(); toggleAccountMenu(); });
+document.addEventListener("click", (e) => { if (!e.target.closest(".account-wrap")) el("accountMenu").style.display = "none"; });
+document.querySelectorAll(".auth-tab").forEach(t => t.addEventListener("click", () => setAuthMode(t.dataset.mode)));
+el("authSubmit").addEventListener("click", submitAuth);
+el("authPass").addEventListener("keydown", (e) => { if (e.key === "Enter") submitAuth(); });
+el("authEmail").addEventListener("keydown", (e) => { if (e.key === "Enter") el("authPass").focus(); });
+el("authGuest").addEventListener("click", () => { closeAuth(); if (auth.email) signOut(); else toast("Continuing as guest"); });
+el("authBg").addEventListener("click", (e) => { if (e.target === el("authBg")) closeAuth(); });
+el("restoreFile").addEventListener("change", (e) => { if (e.target.files[0]) restoreData(e.target.files[0]); e.target.value = ""; });
+
 // Global ESC closes any open overlay
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") { closeCard(); closeModal(); closeAnalysis(); }
+  if (e.key === "Escape") { closeCard(); closeModal(); closeAnalysis(); closeAuth(); el("accountMenu").style.display = "none"; }
 });
 
 // ---------- Init ----------
+// Restore the last signed-in session (if any) before loading data.
+(() => {
+  const acc = loadAccounts();
+  if (acc.currentUser && acc.users[acc.currentUser]) { auth.email = acc.currentUser; auth.currentKey = acc.currentUser; }
+})();
 load();
 render();
+renderAccountUI();
 
 // Deep-link: manifest shortcut opens the analyzer.
 if (location.hash === "#analyze") setTimeout(openAnalysis, 200);

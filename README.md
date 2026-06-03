@@ -15,6 +15,12 @@ A fast, installable **Progressive Web App** for building and analyzing *Magic: T
 - **Multiple decks** — create, rename, duplicate, and switch between saved decks.
 - Save/load to `localStorage`, plus text **import/export** (Moxfield/Archidekt-compatible).
 
+**👤 Local accounts**
+- Sign up / sign in with email + password to keep each person's decks separate on the device. Passwords are **PBKDF2-hashed** (Web Crypto, salted, 120k iterations) — never stored in plaintext.
+- Guest mode by default; decks you build as a guest are adopted into your first account.
+- **Backup / Restore** your decks to a JSON file to move them between devices.
+- *Local-only by design:* accounts and data live in this browser. There is no server, so decks don't sync across devices automatically (use Backup/Restore). The storage layer is isolated, so it can be swapped for a backend (e.g. Supabase) later without changing the UI.
+
 **🎴 Playtest** — shuffle and draw an opening hand, London mulligan, draw step, turn counter; play cards to the battlefield, discard to the graveyard, and watch your library count down. Goldfish a deck without a table.
 
 **❤︎ Life tracker** — in-person multiplayer Commander tool for 2–6 players: life totals (shift-click for ±5), a commander-damage grid (21 = dead), poison (10 = dead) and energy counters, monarch toggle, plus a d20 roller and coin flip.
