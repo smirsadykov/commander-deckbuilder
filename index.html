@@ -225,6 +225,10 @@
   .callout b { color: var(--text); }
   .muted-note { font-size: 11.5px; color: var(--muted); margin-top: 8px; font-style: italic; }
 
+  .searchmore { text-align: center; padding: 6px 0 24px; }
+  .searchcount { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+  .searchmore button { min-width: 160px; }
+
   /* Top nav */
   .topnav { display: flex; gap: 4px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; padding: 3px; }
   .navbtn { background: transparent; color: var(--muted); border: none; padding: 7px 16px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; }
@@ -408,6 +412,7 @@
     <div class="scroll">
       <div id="results" class="results"></div>
       <div id="searchState" class="empty">Search for a card to get started.</div>
+      <div id="searchMore" class="searchmore" style="display:none"></div>
     </div>
   </section>
 
@@ -609,74 +614,111 @@ function filterQuery() {
 }
 
 let searchSeq = 0;
+let searchNext = null;     // Scryfall next_page URL (null when no more)
+let searchTotal = 0;
+
 async function doSearch() {
   const raw = el("q").value.trim();
   const extra = filterQuery();
   const query = [raw, extra].filter(Boolean).join(" ").trim();
   if (!query) { toast("Type a search or pick some filters"); return; }
   const seq = ++searchSeq;
+  searchNext = null;
+  searchTotal = 0;
   $results.innerHTML = "";
+  el("searchMore").style.display = "none";
   $searchState.style.display = "block";
   $searchState.className = "spinner";
   $searchState.textContent = "Searching…";
 
   const url = `${SCRYFALL}/cards/search?q=${encodeURIComponent(query)}&unique=cards&order=name`;
+  await fetchPage(url, seq, false);
+}
+
+async function fetchPage(url, seq, append) {
   try {
     const res = await fetch(url);
     if (seq !== searchSeq) return;
     if (!res.ok) {
-      const j = await res.json().catch(() => ({}));
-      $searchState.className = "empty";
-      $searchState.textContent = j.details || `No cards found for “${raw}”.`;
+      if (!append) {
+        const j = await res.json().catch(() => ({}));
+        $searchState.style.display = "block";
+        $searchState.className = "empty";
+        $searchState.textContent = j.details || "No cards found.";
+        el("searchMore").style.display = "none";
+      }
       return;
     }
     const data = await res.json();
     if (seq !== searchSeq) return;
-    renderResults(data.data.slice(0, 60));
+    renderResults(data.data || [], append);
+    searchNext = data.has_more ? data.next_page : null;
+    searchTotal = data.total_cards || $results.children.length;
+    updateSearchMore();
   } catch (e) {
     if (seq !== searchSeq) return;
-    $searchState.className = "empty";
-    $searchState.textContent = "Network error — check your connection.";
+    if (!append) {
+      $searchState.style.display = "block";
+      $searchState.className = "empty";
+      $searchState.textContent = "Network error — check your connection.";
+    }
   }
 }
 
-function renderResults(cards) {
+async function loadMore() {
+  if (!searchNext) return;
+  const seq = searchSeq;
+  const btn = el("searchMoreBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "Loading…"; }
+  await fetchPage(searchNext, seq, true);
+}
+
+function updateSearchMore() {
+  const box = el("searchMore");
+  const shown = $results.children.length;
+  if (!shown) { box.style.display = "none"; return; }
+  box.style.display = "block";
+  box.innerHTML =
+    `<div class="searchcount">Showing ${shown}${searchTotal ? ` of ${searchTotal}` : ""} card${searchTotal === 1 ? "" : "s"}</div>` +
+    (searchNext ? `<button id="searchMoreBtn" class="ghost">Load more (+175)</button>` : "");
+  const btn = el("searchMoreBtn");
+  if (btn) btn.addEventListener("click", loadMore);
+}
+
+function makeResultCard(card) {
+  const div = document.createElement("div");
+  div.className = "card";
+  const illegal = state.commander && !withinIdentity(card);
+  div.innerHTML = `
+    <img loading="lazy" src="${img(card,'normal')}" alt="${card.name}" />
+    ${illegal ? `<div class="badge-illegal">off-color</div>` : ``}
+    <button class="info" title="Card details">ℹ</button>
+    <button class="add" title="Add to deck">＋</button>
+    <div class="meta">
+      <div class="nm">${card.name}</div>
+      <div class="ty">${(card.type_line||"").split("//")[0].trim()}</div>
+    </div>`;
+  div.addEventListener("click", (ev) => {
+    if (ev.target.closest(".add") || ev.target.closest(".info")) return;
+    smartAdd(card);
+  });
+  div.querySelector(".add").addEventListener("click", (ev) => { ev.stopPropagation(); addCard(card); });
+  div.querySelector(".info").addEventListener("click", (ev) => { ev.stopPropagation(); openCard(card); });
+  return div;
+}
+
+function renderResults(cards, append) {
   $searchState.style.display = "none";
-  $results.innerHTML = "";
-  if (!cards.length) {
+  if (!append) $results.innerHTML = "";
+  if (!cards.length && !append) {
     $searchState.style.display = "block";
     $searchState.className = "empty";
     $searchState.textContent = "No results.";
     return;
   }
-  for (const card of cards) {
-    const div = document.createElement("div");
-    div.className = "card";
-    const illegal = state.commander && !withinIdentity(card);
-    div.innerHTML = `
-      <img loading="lazy" src="${img(card,'normal')}" alt="${card.name}" />
-      ${illegal ? `<div class="badge-illegal">off-color</div>` : ``}
-      <button class="info" title="Card details">ℹ</button>
-      <button class="add" title="Add to deck">＋</button>
-      <div class="meta">
-        <div class="nm">${card.name}</div>
-        <div class="ty">${(card.type_line||"").split("//")[0].trim()}</div>
-      </div>`;
-    // Click image/body: smart-add (sets commander if none + eligible)
-    div.addEventListener("click", (ev) => {
-      if (ev.target.closest(".add") || ev.target.closest(".info")) return;
-      smartAdd(card);
-    });
-    div.querySelector(".add").addEventListener("click", (ev) => {
-      ev.stopPropagation();
-      addCard(card);
-    });
-    div.querySelector(".info").addEventListener("click", (ev) => {
-      ev.stopPropagation();
-      openCard(card);
-    });
-    $results.appendChild(div);
-  }
+  const frag = document.createDocumentFragment();
+  for (const card of cards) frag.appendChild(makeResultCard(card));
+  $results.appendChild(frag);
 }
 
 // ---------- Add / remove ----------

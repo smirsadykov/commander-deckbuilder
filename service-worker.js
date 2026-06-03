@@ -7,7 +7,7 @@
 //   - Scryfall API search (api.scryfall.com): network-only — results are
 //     dynamic and we never want to serve a stale search.
 
-const CACHE = "cmdr-deck-v2";
+const CACHE = "cmdr-deck-v3";
 
 const PRECACHE_ASSETS = [
   "./",
